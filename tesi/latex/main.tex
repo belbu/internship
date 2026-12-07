@@ -1,0 +1,59 @@
+% Main file of the thesis: same file locally and on Overleaf (with references.bib and figures/).
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{siunitx}
+\usepackage{enumitem}
+\setlist[description]{style=nextline, itemsep=0.6em, leftmargin=1.5em}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}     % [H]: figures stay exactly where they are written, never inside a paragraph
+\usepackage{placeins}  % \FloatBarrier: figures stay in their subsection
+\usepackage{csquotes}
+\usepackage[style=authoryear, backend=biber, maxcitenames=2, uniquelist=false]{biblatex}  % \textcite / \parencite
+\addbibresource{references.bib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise]{cleveref}
+\graphicspath{{figures/}}
+\setlength{\emergencystretch}{3em}  % fewer overfull lines with long \texttt names
+% A missing figure becomes a framed placeholder instead of a build error (some figures exist only on Overleaf)
+\let\includegraphicsfile\includegraphics
+\renewcommand{\includegraphics}[2][]{%
+  \IfFileExists{#2}{\includegraphicsfile[#1]{#2}}{%
+    \IfFileExists{figures/#2}{\includegraphicsfile[#1]{#2}}{%
+      \fbox{\parbox{0.6\textwidth}{\centering\vspace{2em}Missing figure: \texttt{\detokenize{#2}}\vspace{2em}}}}}}
+
+\title{Tesi Luca Belbusti}
+\date{November 2026}
+
+\begin{document}
+
+\maketitle
+
+\chapter*{Abstract}
+% Abstract of the thesis
+
+\chapter*{List of Abbreviations}
+% List of acronyms
+
+\listoffigures
+
+\tableofcontents
+
+\input{chapter1_background}
+\input{chapter2_data}
+\input{chapter3_nyt_methods}
+\input{chapter4_telegram_methods}
+\input{chapter5_results}
+\input{chapter6_conclusions}
+
+\printbibliography[heading=bibintoc, title={Bibliography}]
+
+\end{document}

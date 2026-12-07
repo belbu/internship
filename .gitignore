@@ -1,16 +1,26 @@
-.env
-.venv/
+# Whitelist: git tracks only the notebooks (excluded/ left out) and the thesis sources.
+# Everything else (data, .env, docs, scripts, context, drafts) stays local.
+/*
+!/.gitignore
+!/.gitattributes
+!/requirements.txt
+
+!/notebooks/
+/notebooks/*
+!/notebooks/*.ipynb
+
+!/telegramNotebooks/
+/telegramNotebooks/*
+!/telegramNotebooks/*.ipynb
+
+# Thesis: LaTeX sources, bibliography and figures only (no build files, PDF or old drafts)
+!/tesi/
+/tesi/*
+!/tesi/latex/
+/tesi/latex/*
+!/tesi/latex/*.tex
+!/tesi/latex/references.bib
+!/tesi/latex/figures/
+
 .ipynb_checkpoints/
-**/.ipynb_checkpoints/
-data/
-tesi/
-context/
-.vscode/
-thesis_structure.md
-CLAUDE.md
-tasks/
-scripts/
-docs/
-.claude/
-abstract.docx
-/results 
+.env

@@ -1,0 +1,611 @@
+\chapter{Results}
+\label{ch:results}
+
+\section{Overview}
+\label{sec:res-overview}
+
+% ---------------- Part I: New York Times ----------------
+
+\section{Emergence and evolution of attention to ICE}
+\label{sec:res-nyt-coverage}
+
+This section describes how much attention the two sources devote to ICE over time: the volume of NYT articles and of the reader comments they collect, and the volume of ICE posts in the Telegram channel pool.
+
+\subsection{New York Times}
+\label{subsec:res-coverage-nyt}
+
+\Cref{fig:nyt-ice-monthly} shows the number of ICE articles published by the NYT each month. Of the 2{,}012{,}339 articles in the archive between January 2003 and September 2026, 2{,}093 carry the ICE organization tag. The first tagged article dates from June 2008: although the agency was created in 2003, the NYT taxonomy does not use the tag before that date, so the series starts in 2008 by construction and not because the topic was absent.
+
+Three phases can be distinguished. Between 2008 and 2016 coverage is low and steady, between 26 and 57 articles per year (0.03--0.05\% of the newspaper's output). In 2017--2019 it rises to 111--150 articles per year (0.18--0.26\%), with the highest monthly values in mid-2018, the period of the family separation policy. After falling back to 10--54 articles per year in 2020--2024, coverage grows by an order of magnitude in 2025 (684 articles, 1.4\% of all NYT articles) and stays at this level in 2026 (540 articles by August, 1.8\%). The two highest months are June 2025 (112 articles) and February 2026 (177 articles, 4.5\% of everything the NYT published that month). January 2026 is not comparable: the Archive API returns only the articles of 1--7 January for that month, so the low value in the figure is an artefact of the source and the events of that month (\cref{sec:res-cmp-events}) are not covered on the NYT side.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{ice_articles_monthly.png}
+    \caption{Number of NYT articles tagged with ICE per month, January 2003 -- August 2026. September 2026 is excluded because the collection covers only its first three days; January 2026 is truncated by the Archive API.}
+    \label{fig:nyt-ice-monthly}
+\end{figure}
+
+Reader comments follow a different distribution (\cref{fig:nyt-comments-year}). Only 687 of the 2{,}093 ICE articles (32.8\%) have comments, because the NYT opens the comment section on a minority of its articles. Comments are concentrated in the two periods of high coverage: 27--53 commented articles per year in 2017--2019, and 211 in 2025 and 231 in 2026. Articles published from 2025 onwards collect 196{,}203 of the 286{,}399 comments (68.5\%). Any statistic computed on all comments together is therefore dominated by the most recent period; for this reason the analyses of the following sections compare periods through shares and medians rather than totals.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{comments_coverage_by_year.png}
+    \caption{Top: NYT ICE articles per year and the subset with at least one reader comment. Bottom: reader comments collected, assigned to the publication year of the article.}
+    \label{fig:nyt-comments-year}
+\end{figure}
+
+\subsection{Telegram}
+\label{subsec:res-coverage-telegram}
+
+On Telegram the observation window starts in January 2021, when most channels of the pool begin to publish, and ends in October 2026. Over this period the 96 channels of the pool publish 7{,}326{,}097 posts, of which 33{,}077 are about ICE according to the local ICE filter; 13.5\% of the ICE posts are forwards from other channels.
+
+\Cref{fig:tg-ice-monthly} (top) shows that ICE is a marginal topic in the pool until 2024: 300--500 posts per year in 2021--2023, between 0.02\% and 0.06\% of all posts. The share rises to 0.12\% in 2024 and to 1.1\% in 2025 and 1.5\% in 2026. The three highest months are January 2026 (6{,}135 ICE posts, 5.7\% of the pool's posts), June 2025 (3{,}168) and February 2026 (2{,}221). From 2025 the share of ICE posts is similar in US right-wing channels (1.7\%) and in the few left-wing and progressive channels (1.8\%), and lower in news aggregators (0.5\%) and international channels (0.4\%): the topic is not specific to one side of the pool, although the pool itself is dominated by right-wing channels (72 of 96).
+
+Comments exist only for channels with a linked discussion group; in the pool, the ICE posts of 41 channels received comments. Under the ICE posts published since 2021 they amount to 101{,}883 comments, after removing bots and spam (\cref{fig:tg-ice-monthly}, bottom). Comments follow the same peaks as posts, but are even more concentrated: January 2026 alone gathers 26{,}613 comments, more than twice June 2025 (11{,}279), and February 2026 follows with 6{,}078. As for the NYT, comments are assigned to the month of the post they answer.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{ice_posts_monthly.png}
+    \caption{Top: ICE posts per month in the 96-channel Telegram pool, split into original posts and forwards. Bottom: comments under the ICE posts, by month of the post (bots and spam removed; short comments kept), in the 41 channels whose ICE posts received comments.}
+    \label{fig:tg-ice-monthly}
+\end{figure}
+
+The two sources grow at the same time: both move from a marginal level to a peak of attention in 2025--2026, with June 2025 (the Los Angeles protests) as a common peak. The highest Telegram month, January 2026, coincides with the gap in the NYT archive, so the comparison of the two sources on the events of that month is limited to the reader comments and to the days available on both sides (\cref{sec:res-cmp-events}).
+
+\FloatBarrier
+\subsection{Bursts of attention}
+\label{subsec:res-coverage-bursts}
+
+Weekly bursts (Kleinberg's algorithm) identify the weeks in which attention is exceptional with respect to the normal rhythm of each period. Event labels are read from the most commented articles and the most viewed or commented posts of each burst; from 2025 onwards the same event carries the same name on both platforms.
+
+\Cref{fig:nyt-bursts} shows the NYT comment bursts. Before 2017 and in 2021--2024 the measure says little: with few commented articles almost every week with comments is a burst (96\% and 97\% of the comments of these periods fall in burst weeks), so bursts coincide with single articles. In 2017--2020 bursts correspond to events: the new deportation rules of February 2017, family separation in June 2018, the resignation of Kirstjen Nielsen in April 2019 and the raids announced in July 2019. From 2025 the discussion is continuous, almost every week has comments, and only exceptional weeks emerge: 13 bursts holding 47\% of the period's comments. The two strongest, around 15{,}000 comments per week, are the Los Angeles raids and protests (June 2025) and Minneapolis, with the killings of Renee Good and Alex Pretti (February 2026; the NYT burst starts in February because January is missing from the archive).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{comments_bursts_volume.png}
+    \caption{Bursts in the weekly volume of NYT reader comments, one panel per period (Kleinberg, $s = 2$, $\gamma = 1$, background per period). Orange: weeks in a burst. The vertical scale changes between panels.}
+    \label{fig:nyt-bursts}
+\end{figure}
+
+On Telegram (\cref{fig:tg-bursts}) the post series has 13 bursts, 9 of which are stable (they survive in at least 7 of 9 parameter settings), and the comment series has 21 bursts, 15 stable. Before 2025 the only large burst follows the election of November 2024, when Tom Homan is named ``border czar''. From 2025 the stable bursts are the inauguration and the first raids (January 2025, comments only), the Los Angeles raids and protests (June 2025), the California raids (July 2025, posts only), Chicago and the Dallas facility shooting (September 2025, comments only) and Minneapolis (January--February 2026). Minneapolis is by far the largest: six weeks in burst, with 7{,}742 posts and 30{,}885 comments.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{ice_bursts.png}
+    \caption{Bursts in the weekly number of ICE posts (top) and of comments under ICE posts (bottom) on Telegram, 2024--2026 (Kleinberg, $s = 2$, $\gamma = 1$, background per period: 2021--2024 and from 2025). Dark orange: bursts stable in at least 7 of 9 parameter settings; light orange: unstable bursts.}
+    \label{fig:tg-bursts}
+\end{figure}
+
+On the common period January 2025 -- August 2026 the stable bursts of the two platforms give nine windows, which become ten events once Minneapolis is split into the killings of Renee Good (7 January 2026) and Alex Pretti (24 January 2026). Only Los Angeles and Minneapolis are bursts on both platforms; three events are bursts only on Telegram (the inauguration, the California farm raids, the Dallas shooting) and four only on the NYT (the arrest of Mahmoud Khalil, the troops sent to Portland and Chicago, ICE agents at airports, the shootings in Maine and Houston).
+
+A burst on one platform only does not mean that the other platform ignores the event. \Cref{fig:events-aligned} follows, for each of the ten events, the daily number of NYT articles and Telegram posts that mention it (texts matched by a keyword signature of the event), each divided by its own peak. In most events the two curves rise and peak together: attention starts within one day on both platforms in six of the eight events that can be compared, and the peaks coincide for the Khalil arrest, Los Angeles, the Dallas shooting and the California raids. The differences in the bursts are therefore differences of intensity relative to each platform's normal level, not of timing. Who reacts first, and how the comments evolve during each event, is analysed in \cref{sec:res-cmp-events}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{nyt_telegram_events_aligned.png}
+    \caption{NYT articles (black) and Telegram posts (purple) about each event, per day from the start of the burst window, each line divided by its own peak. Grey: burst window. Windows of close events are cut halfway between them. The NYT archive misses 8--31 January 2026, so the Renee Good and Alex Pretti panels have almost no NYT articles in January.}
+    \label{fig:events-aligned}
+\end{figure}
+
+\section{NYT: keywords and keyword communities}
+\label{sec:res-nyt-network}
+
+The NYT assigns to each article a set of editorial keywords: subjects, people, places and organizations. This section uses them to describe which themes ICE is associated with, first year by year and then as a network.
+
+\subsection{Most distinctive keywords by year}
+\label{subsec:res-nyt-distinctive}
+
+The most frequent keywords (illegal immigration, deportation, Donald Trump, immigration detention) appear in every period and say little about how coverage changes; \cref{fig:nyt-distinctive} shows instead the keywords that characterise each year.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{keyword_trends_distinctiveness.png}
+    \caption{Most distinctive NYT keywords of ICE articles by year: $\log_2$ of the share of the year's ICE articles with the keyword over its share in all ICE articles (red = over-represented, blue = under-represented, grey = absent). Three keywords per year, with at least 3 articles in the year and 8 overall.}
+    \label{fig:nyt-distinctive}
+\end{figure}
+
+The distinctive keywords follow the political phases of the agency. In 2008--2013 coverage is tied to the first years of the Obama administration and to local enforcement: Janet Napolitano at the Department of Homeland Security, ICE director John Morton, Sheriff Joe Arpaio, the Arizona immigration law SB 1070, lawsuits, and the keyword ``illegal immigrants'', which the NYT taxonomy uses only until 2013. In 2016--2019 the distinctive keywords are those of the first Trump administration: the 2016 presidential election, Jeff Sessions, MS-13, the 2018 midterm elections, the Office of Refugee Resettlement and the turnover at the top of DHS (Kirstjen Nielsen, Kevin McAleenan). In 2020--2024 ICE is associated with the pandemic, the 2020 and 2024 elections, the Biden administration, Haiti and the Republican governors of the border states (Greg Abbott, Florida). In 2025 and 2026 the distinctive keywords are more scattered (Tren de Aragua, Judge Karin Immergut, the 2026 midterm elections), and their values are lower: since these two years hold 58\% of all ICE articles, their keyword shares are close to the corpus average by construction, and the measure can only highlight topics that are new in those years.
+
+\subsection{Keyword communities}
+\label{subsec:res-nyt-communities}
+
+The communities of the keyword co-occurrence network are stable across seeds and significantly more modular than in random networks with the same degrees, but their absolute modularity is low: themes overlap, and communities have blurred borders.
+
+\Cref{fig:nyt-communities} shows the 22 communities with at least five keywords, which cover 93\% of the network. Two of them are transversal rather than thematic. The largest (79 keywords) is a generic core made of the hubs of the topic --- illegal immigration, immigration detention, deportation --- and of satellite keywords linked only to them. The second groups the Trump administration and the federal government (51 keywords). The other 20 communities are small (5--20 keywords) and internally cohesive, and they are of two kinds:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=0.6\textheight,keepaspectratio]{community_graph_nyt.png}
+    \caption{Pruned NYT keyword network (keyword pairs in at least 5 articles) with its Leiden communities ($\gamma = 3$). Each colour is a community with at least five keywords (grey: smaller groups); labels name the two keywords with most articles in each community. Communities are placed by a two-level layout, so distances between them are only indicative.}
+    \label{fig:nyt-communities}
+\end{figure}
+
+Most of the event communities belong to 2025--2026: in that period the network is organized around cities and single operations, while before 2025 it was organized around national policy threads.
+
+\FloatBarrier
+\section{NYT: topics of ICE coverage}
+\label{sec:res-nyt-topics}
+
+Keywords are assigned by the newspaper; topics are instead derived from the text. This section applies BERTopic to the NYT articles about ICE (headline, abstract and lead paragraph) and to the comments of their readers, and describes how the topics are distributed across the four periods.
+
+\subsection{Topics of the articles}
+\label{subsec:res-nyt-article-topics}
+
+The 2{,}093 ICE articles fall into 25 topics (\cref{fig:nyt-article-topics}). The largest are general and long-running, while the smaller ones are tied to single events or practices of the agency.
+
+\begin{figure}[H]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=1.1\textwidth]{article_topics_words.png}}
+    \caption{BERTopic topics of the NYT ICE articles, by number of articles, with the six most representative words of each topic (c-TF-IDF). Topic names were assigned by hand from the words and the headlines.}
+    \label{fig:nyt-article-topics}
+\end{figure}
+
+Across periods (\cref{fig:nyt-article-topics-period}) the coverage moves from the machinery of enforcement (local police, detention, arrests and workplace raids) before 2017, to migrant families in 2017--2020 and to national politics, deportations to third countries and the courts in 2021--2024. From 2025 it is spread over many topics, and the new ones are about the agency's operations in American cities --- shootings, raids, protests, the National Guard, agent masks --- all absent or marginal before 2025.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{article_topics_by_period.png}
+    \caption{Share of each period's ICE articles in each topic (\%; columns sum to 100 with the outliers excluded; empty cells are below 1\%). Topics are grouped by the period in which they reach their highest share.}
+    \label{fig:nyt-article-topics-period}
+\end{figure}
+
+\FloatBarrier
+\subsection{Topics of the comments}
+\label{subsec:res-nyt-comment-topics}
+
+The reader comments fall into 45 topics (\cref{fig:nyt-comment-topics}).
+
+\begin{figure}[H]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=1.15\textwidth]{comments_topics_words.png}}
+    \caption{BERTopic topics of the NYT reader comments, by number of comments assigned to each topic, with the five most representative words (c-TF-IDF). Topic names were assigned by hand from the words.}
+    \label{fig:nyt-comment-topics}
+\end{figure}
+
+Comment topics are less about events and more about arguments (\cref{fig:nyt-comment-topics}). Many of them have no counterpart among the article topics --- the nation of immigrants, Christianity and empathy, taxes, health care, the Statue of Liberty, the NYT itself --- so readers bring into the discussion moral, economic and historical frames of immigration that go beyond the news reported by the article.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{comments_topics_by_period.png}
+    \caption{Share of each period's comments in each comment topic (\%; comments assigned to a topic by HDBSCAN, outliers excluded). Only the 22 topics with at least 3\% in one period are shown, grouped by the period in which they reach their highest share; empty cells are below 1\%.}
+    \label{fig:nyt-comment-topics-period}
+\end{figure}
+
+The comment topics follow the articles of their period (\cref{fig:nyt-comment-topics-period}), and from 2025 one topic dominates: the agents, the police and the call to abolish ICE. As in the articles, the attention of readers moves from immigration policy in general to what ICE agents do and to the courts.
+
+\FloatBarrier
+\subsection{Debate in the comments}
+\label{subsec:res-nyt-debate}
+
+Reader comments are not only reactions to the article: readers also answer each other, and the discussion can move away from the topic of the article.
+
+\subsubsection{Which article topics generate debate}
+\label{subsubsec:res-nyt-debate-topics}
+
+Debate is measured as the share of an article's comments that are replies to replies, on the articles with at least 50 comments published since April 2018, when the NYT starts recording which comment a reply answers.
+
+The intervals of \cref{fig:nyt-debate} overlap almost completely: only three of the 16 topics differ from the median of all articles, with more conversation under articles on ICE operations and arrests and less under shootings by agents and the leadership of Homeland Security. The topic of the article therefore explains little of how much readers talk to each other; the low value of shootings is the most robust result, and it will be found again below.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{debate_by_article_topic.png}
+    \caption{Share of an article's comments that are part of reply chains (replies to replies), by article topic: median over articles with 95\% bootstrap interval (2{,}000 resamples of the articles). Dashed line: median of all 466 articles. Orange and blue: intervals entirely above or below the overall median; grey: intervals that include it.}
+    \label{fig:nyt-debate}
+\end{figure}
+
+\subsubsection{Off-topic comments along the reply chains}
+\label{subsubsec:res-nyt-offtopic}
+
+A comment is off-topic when its article is not among the ICE articles of the same period that are most similar to it. With this definition 11\% of the comments are off-topic: readers mostly talk about the article they comment on.
+
+The drift happens in the conversations (\cref{fig:nyt-offtopic-depth}): the deeper a comment is in a reply chain, the more often it leaves the topic of the article. This is not an effect of which articles have long chains: comparing, inside the same article, the comments in reply chains with the top-level comments gives a difference of $+10.7$ percentage points (95\% interval $[+9.7, +11.9]$, 389 articles).
+
+\begin{figure}[H]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=1.08\textwidth]{spillover_by_chain_depth.png}}
+    \caption{Share of off-topic comments by position in the reply chain (mean over articles, 95\% bootstrap interval), with the number of comments at each level. Comments since April 2018, when replies to replies are recorded.}
+    \label{fig:nyt-offtopic-depth}
+\end{figure}
+
+Only 39\% of the off-topic comments belong to a comment topic; the others are generic. Among them (\cref{fig:nyt-offtopic-destinations}) one destination is common to almost every article topic: the agents, the police and the call to abolish ICE. The others depend on the article, and mostly lead to the political and judicial frame of the issue (the courts, Biden and the border, the law). Articles on shootings by agents are those where comments leave the topic most often while generating the least conversation among readers (\cref{subsubsec:res-nyt-debate-topics}): readers react to them with comments on the agents and the courts rather than by discussing the event among themselves.
+
+\begin{figure}[H]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=1.2\textwidth]{spillover_destinations.png}}
+    \caption{Comment topics of the off-topic comments, by article topic (\% of the off-topic comments of the row that belong to each comment topic). In brackets: share of off-topic comments and number of off-topic comments with a topic. Columns: comment topics among the three main destinations of at least one article topic.}
+    \label{fig:nyt-offtopic-destinations}
+\end{figure}
+
+\FloatBarrier
+\section{NYT: stance and tone}
+\label{sec:res-nyt-stance}
+
+Articles and comments are labelled by stance toward ICE (critical, neutral, favourable) and by tone; for comments the stance target also includes the restrictive immigration agenda, and comments that do not deal with immigration are labelled \emph{not about}.
+
+\subsection{NYT articles}
+\label{subsec:res-nyt-stance-articles}
+
+About half of the articles are critical of ICE in every period except 2021--2024, and favourable articles are almost absent (\cref{fig:nyt-article-stance}). Since an article also counts as critical when it reports criticism by its sources, the critical share is an upper bound and differences between periods are read in relative terms. The newspaper's coverage does not become more critical in 2025--2026, when its volume grows by an order of magnitude. Critical articles are more frequent in the Opinion section (65\%) than in U.S. news (51\%).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sentiment_corpus_by_period.png}
+    \caption{Stance toward ICE (left) and tone (right) of the NYT ICE articles, by period (labels by Claude Haiku 5.5; shares below 6\% are not printed).}
+    \label{fig:nyt-article-stance}
+\end{figure}
+
+The tone of the articles is mostly neutral and follows the stance over time. Stance and tone measure different things: only a third of the critical articles has a negative tone, because news reports can criticise the agency with neutral, factual language. The mean valence of the articles is stable across periods (between $-31$ and $-38$ on a scale from $-100$ to $+100$).
+
+\subsection{Reader comments}
+\label{subsec:res-nyt-stance-comments}
+
+Unlike the articles, the comments include a large favourable camp (\cref{fig:nyt-comment-stance}), which prevails in 2003--2016 and then shrinks period after period: from 2025 readers converge on criticism much more than the newspaper does. The growth of comments that do not deal with immigration is discussed below.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sentiment_comments_stance_by_period.png}
+    \caption{Stance of NYT reader comments toward ICE and the restrictive immigration agenda, by period (top-level comments and replies together; comments with at least 20 words).}
+    \label{fig:nyt-comment-stance}
+\end{figure}
+
+The tone of the comments is the opposite of that of the articles (\cref{fig:nyt-comment-tone}): it is overwhelmingly negative and constant over time, and it does not distinguish the two camps (86\% of the critical comments and 74\% of the favourable ones are negative). Readers who defend ICE and readers who criticise it write with the same negative register; what changes over time is the balance between the two camps, not the emotional temperature of the discussion.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sentiment_comments_tone_by_period.png}
+    \caption{Tone of NYT reader comments by period (top-level comments and replies together; comments with at least 20 words).}
+    \label{fig:nyt-comment-tone}
+\end{figure}
+
+Comments that do not deal with immigration (\emph{not about}) become much more frequent over time (\cref{fig:nyt-not-about-period}), and they are excluded from the measures of polarization (\cref{subsec:res-nyt-polarization}). Their topics, shown below, say what readers talk about when they leave immigration.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{sentiment_comments_not_about_by_period.png}
+    \caption{Share of each period's NYT reader comments that do not deal with immigration (\emph{not about}; comments with at least 20 words).}
+    \label{fig:nyt-not-about-period}
+\end{figure}
+
+The comment topics of \cref{subsec:res-nyt-comment-topics} show what these comments talk about (\cref{fig:nyt-not-about-topics}; 64\% of the not-about comments are generic and have no topic). They are not unrelated chatter but national politics: the Supreme Court and the judges, Trump, power and democracy, the parties, the NYT itself, and in earlier periods budget cuts and Trump's lies. Not-about comments are therefore the part of the discussion in which ICE becomes an occasion to talk about the presidency and the institutions, which is why they are kept apart from the stance toward immigration enforcement.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{sentiment_comments_not_about_topics.png}
+    \caption{Comment topics of the not-about comments, by period: share of each period's not-about comments with a topic (top 15 topics; BERTopic outliers excluded). In brackets: share of all the topic's comments that are not about immigration.}
+    \label{fig:nyt-not-about-topics}
+\end{figure}
+
+\FloatBarrier
+\subsection{Polarization of readers}
+\label{subsec:res-nyt-polarization}
+
+Polarization is measured on the pertinent comments only (not-about excluded), as the variance of the stance and the balance between the critical and favourable camps (\cref{fig:nyt-polarization}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{polarization_index_by_period.png}
+    \caption{Polarization of the stance of NYT reader comments by period (pertinent comments only): stance variance and balance between the critical and favourable camps, with 95\% intervals from a bootstrap on articles (1{,}000 resamples).}
+    \label{fig:nyt-polarization}
+\end{figure}
+
+Until 2024 the readers of the NYT are strongly polarized: the two camps are both large and the variance stays close to its maximum in every period. In 2025--2026 polarization falls, but not because the debate becomes less heated: neutral comments remain as rare as before (critical and favourable comments together are 87--94\% of the pertinent ones in every period), while the balance between the camps collapses. Readers converge on criticism of ICE, and the favourable camp shrinks to a minority. The decrease of polarization is therefore a decrease of disagreement among readers, not of the intensity of their positions.
+
+\FloatBarrier
+\subsection{Toxicity of reader comments}
+\label{subsec:res-nyt-toxicity}
+
+NYT comments are rarely toxic: 4.0\% of them have a Detoxify toxicity score of at least 0.5, against 24.7\% of the comments in the Telegram pool. When they are toxic, they are insults (\cref{fig:nyt-toxicity-categories}); vulgar language, threats and identity attacks are almost absent, whereas on Telegram a third of the toxic comments (35\%) are also obscene. The moderation of the newspaper and the self-selection of its readers keep the discussion within a register in which hostility takes the form of insults rather than profanity.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{nyt_toxicity_categories.png}
+    \caption{Detoxify categories of the toxic NYT reader comments (toxicity $\geq 0.5$): share of toxic comments with each category score $\geq 0.5$ (categories overlap).}
+    \label{fig:nyt-toxicity-categories}
+\end{figure}
+
+From 2017 onwards critical comments are more toxic than favourable ones in every period (\cref{fig:nyt-toxicity-stance}; in 2021--2024 the intervals overlap), the opposite of Telegram, where the favourable camp is the more toxic (\cref{subsec:res-tg-toxicity}). On both platforms toxicity is higher in the camp that dominates the discussion, not in the minority. As on Telegram, the most toxic comments are those that do not deal with immigration.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{nyt_toxicity_by_stance_period.png}
+    \caption{Share of toxic NYT reader comments (toxicity $\geq 0.5$) by stance of the comment and period, with 95\% intervals from a bootstrap on articles. Numbers: comments in each group; dashed line: all comments.}
+    \label{fig:nyt-toxicity-stance}
+\end{figure}
+
+Few article topics differ from the average (\cref{fig:nyt-toxicity-article-topic}). Only articles on national politics --- Trump and the parties --- collect more toxic comments than average, while articles on the actions of the agency (raids, workplace raids, arrests, detained students) and on lawsuits and congressional oversight collect fewer.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{nyt_toxicity_by_article_topic.png}
+    \caption{Share of toxic comments under the articles of each article topic, with 95\% intervals from a bootstrap on articles. Only topics whose interval lies entirely above (orange) or below (blue) the average of all comments with a topic (dashed) are shown; in brackets, comments and articles of the topic.}
+    \label{fig:nyt-toxicity-article-topic}
+\end{figure}
+
+The comment topics confirm that toxicity is directed at politicians rather than at migrants (\cref{fig:nyt-toxicity-comment-topics}): the most frequent topic among toxic comments is Trump, power and democracy, and the most over-represented is Trump's lies, while the topics about the agency, illegal immigration, detention and jobs are under-represented. On the NYT toxic language targets the president and the political class; on Telegram it also targets minorities (\cref{subsec:res-tg-toxicity}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{nyt_toxicity_comment_topics.png}
+    \caption{Main comment topics of the toxic NYT reader comments (top 15; BERTopic outliers excluded). Bar: share of toxic comments in the topic; $\times$: how many times more frequent the topic is among toxic than among non-toxic comments.}
+    \label{fig:nyt-toxicity-comment-topics}
+\end{figure}
+
+\section{NYT: predicting readers' reaction from article features}
+\label{sec:res-nyt-predictive}
+
+This section reports how well the share of critical comments under an article is predicted from the characteristics known at publication (section, length, stance, keywords and text), on the 210 articles of 2026, and which of these characteristics are associated with more critical readers.
+
+\subsection{Predictive performance}
+\label{subsec:res-nyt-predictive-performance}
+
+\begin{figure}[H]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=1.28\textwidth]{predictive_test.png}}
+    \caption{Test on the 2026 articles. Left: improvement over the baseline (skill on the log-loss, 95\% interval from a bootstrap on publication weeks) for the model with readable features (section, length, stance, valence, keywords) and for the same model with the text embedding. Centre and right: predicted against observed critical share, one point per article; the vertical line is the constant prediction of the baseline.}
+    \label{fig:nyt-predictive-test}
+\end{figure}
+
+The readable features alone do not predict readers' reaction better than the baseline: the improvement is small and its interval includes zero (\cref{fig:nyt-predictive-test}). Adding the text of the article makes the prediction significantly better (\cref{tab:nyt-predictive-models}), so the text carries information on how readers will react that section, stance and keywords do not capture. Models of different families using the same features reach similar results (\cref{tab:nyt-predictive-models}): gradient boosting is marginally better than the logistic model on the 2026 test and the random forest marginally worse, but their intervals overlap widely, and over repeated subsamples of the training data none of the tree-based models differs significantly from the logistic one.
+
+\begin{table}[H]
+    \centering
+    \caption{Performance on the 2026 test (210 articles) of the models with readable features and text embedding, trained on all articles up to 2025, compared with the baseline. Skill: improvement of the log-loss over the baseline; MAE: mean absolute error on the critical share (percentage points); MAPE: mean absolute percentage error; $R^2$: after removing the mean bias of the predictions. 95\% intervals from a bootstrap on publication weeks.}
+    \label{tab:nyt-predictive-models}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lcccc}
+        \toprule
+        Model & Skill & MAE (pts) & MAPE (\%) & $R^2$ \\
+        \midrule
+        Baseline & 0 & 12.2 [10.9, 13.2] & 15.0 [13.6, 16.5] & 0 \\
+        Logistic regression & 0.20 [0.09, 0.29] & 10.6 [9.5, 11.4] & 13.2 [11.9, 14.3] & 0.20 [0.05, 0.32] \\
+        Random forest & 0.15 [0.06, 0.21] & 11.1 [10.1, 11.9] & 13.8 [12.7, 14.9] & 0.19 [0.07, 0.26] \\
+        Gradient boosting & 0.21 [0.12, 0.26] & 10.7 [9.9, 11.5] & 13.3 [12.4, 14.5] & 0.23 [0.10, 0.31] \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Both models underestimate the critical share of 2026 by 8--9 points on average: readers of 2026 are even more critical than those of late 2025, and this shift of the audience (\cref{subsec:res-nyt-polarization}) cannot be predicted from the characteristics of the articles. The model with the text still orders the articles reasonably well once this common shift is removed ($R^2 = 0.20$), while the readable model does not ($R^2 = 0.02$): what the models miss is mostly the level of criticism of the new audience, not the differences between articles.
+
+\subsection{What drives readers' reaction}
+\label{subsec:res-nyt-predictive-effects}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{predictive_effects.png}
+    \caption{Change in the predicted critical share of comments (percentage points) for each article feature, all others held constant, in the model with readable features (blue) and in the model with the text embedding (orange); 95\% intervals from a bootstrap on publication weeks of the training articles. Only features with a robust effect in at least one model are shown.}
+    \label{fig:nyt-predictive-effects}
+\end{figure}
+
+Only five of the 26 article features have an effect that is robust in both models, and all effects are small (\cref{fig:nyt-predictive-effects}). Readers are more critical under articles that are themselves critical of ICE, that have ICE as their main subject, or that deal with the relations between the federal government and the states; they are less critical under articles tagged with asylum or with immigration in general. The effects shrink once the text is included, because part of what these features capture is already in the text. They are associations, not causal effects: the characteristics of an article depend on the event it reports, and the event also shapes who comments.
+
+% ---------------- Part II: Telegram ----------------
+\section{Telegram: topics and topic hijacking}
+\label{sec:res-tg-topics}
+
+\subsection{Topics found}
+\label{subsec:res-tg-topics-found}
+
+The ICE posts of the pool fall into 46 topics (\cref{tab:tg-posts-topics}). Most of them are tied to single events or to the operations of the agency --- Tom Homan as border czar, arrests of migrants with criminal records, shootings by and against agents, the protests in New York, Portland, Los Angeles and Minneapolis --- and they read the events from the side of the agency: the most frequent topics are about criminal migrants and violence against agents, while critical frames are rare.
+
+{\footnotesize
+\begin{longtable}{p{0.35\textwidth}rp{0.43\textwidth}}
+    \caption{Topics of the Telegram ICE posts (BERTopic, after merging near-duplicate topics, excluding spam and news-digest topics and reassigning outliers): label, number of posts and five most representative words (c-TF-IDF). 46 topics, 31,289 posts with a topic.}
+    \label{tab:tg-posts-topics} \\
+    \toprule
+    Topic & Posts & Most representative words \\
+    \midrule
+    \endfirsthead
+    \toprule
+    Topic & Posts & Most representative words \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        Tom Homan, border czar & 2,875 & homan, tom, tom homan, border, czar \\
+        Arrests of migrants with criminal records & 2,243 & arrested, illegal, child, convicted, custody \\
+        Assaults on agents and Democratic rhetoric & 1,652 & democrats, agents, violence, assaults, officers \\
+        Agents shooting during vehicle stops & 1,646 & agent, shot, vehicle, officer, alien \\
+        New York City protests and arrests & 1,331 & nyc, anti, protesters, anti protesters, nypd \\
+        Biden, detention capacity and new facilities & 1,233 & biden, detention, biden administration, immigration, migrants \\
+        Portland ICE facility protests and Antifa & 1,191 & portland, antifa, facility, portland facility, oregon \\
+        Los Angeles protests & 1,148 & angeles, los angeles, los, lapd, anti \\
+        Arrest and deportation numbers & 1,046 & arrests, trump, 000, day, border \\
+        Confrontations with ``leftist'' protesters (videos) & 1,021 & leftist, liberal, leftists, agents, agent \\
+        Delaney Hall, Newark: lawmakers and protests & 1,006 & newark, new jersey, jersey, rep, facility \\
+        Chicago and Mayor Brandon Johnson & 917 & chicago, johnson, brandon johnson, brandon, mayor brandon \\
+        Minnesota: Walz, Frey and Operation Metro Surge & 892 & walz, minnesota, tim, tim walz, frey \\
+        Kristi Noem and DHS leadership & 778 & noem, kristi, kristi noem, secretary, secretary kristi \\
+        Funding of protests (Soros, NGOs) & 707 & riots, funding, protests, anti, groups \\
+        Renee Good shooting & 686 & renee, good, renee good, agent, shooting \\
+        Court rulings on ICE & 674 & court, judge, federal, immigration, appeals \\
+        National Guard deployments & 660 & guard, national guard, national, troops, trump \\
+        Alex Pretti shooting & 614 & pretti, alex, alex pretti, shooting, gun \\
+        Threats against agents online & 589 & threatening, tiktok, agents, man, kill \\
+        ``Abolish ICE'' and Democratic candidates & 533 & abolish, democrat, democrats, defund, el \\
+        St. Paul church protest and Don Lemon & 518 & church, lemon, worship, anti, st \\
+        Trump's warnings to rioters & 518 & trump, spit, president, president trump, trump responds \\
+        School walkouts against ICE & 509 & school, students, student, schools, high school \\
+        ICE at airports (TSA, shutdown) & 501 & airports, tsa, airport, agents, security \\
+        Arrests of pro-Palestinian students (Khalil) & 441 & khalil, columbia, university, mahmoud, mahmoud khalil \\
+        Antifa terrorist designation and charges & 438 & antifa, terrorism, texas, attack, members \\
+        Dallas ICE facility shooting & 434 & dallas, shooter, facility, fbi, shooting \\
+        Detained children and families & 405 & old, year old, child, father, year \\
+        Masked agents and mask bans & 401 & masks, wearing, wearing masks, agents, law \\
+        Missing migrant children and trafficking & 392 & children, missing, 000, trafficking, unaccompanied \\
+        Somali community and fraud in Minnesota & 315 & somali, fraud, minnesota, minneapolis, somalis \\
+        Bad Bunny, Super Bowl and the Grammys & 283 & super, bad, song, anti, grammy \\
+        Alligator Alcatraz & 260 & alligator, alcatraz, alligator alcatraz, florida, detention \\
+        Los Angeles Mayor Karen Bass & 255 & bass, karen, karen bass, mayor karen, mayor \\
+        Tren de Aragua arrests & 251 & tren, aragua, tren aragua, gang, aurora \\
+        Ilhan Omar: denaturalization and investigations & 239 & omar, ilhan, ilhan omar, rep ilhan, fraud \\
+        Gavin Newsom & 236 & newsom, gavin, gavin newsom, california, governor \\
+        Judge Hannah Dugan obstruction case & 217 & judge, milwaukee, wisconsin, evade, courthouse \\
+        DHS funding and government shutdown & 208 & funding, shutdown, senate, democrats, republicans \\
+        Alexandria Ocasio-Cortez and Homan & 197 & aoc, ocasio cortez, ocasio, cortez, alexandria ocasio \\
+        Zohran Mamdani & 193 & mamdani, zohran, zohran mamdani, mayor, nyc \\
+        Truck drivers and commercial licenses & 174 & truck, driver, commercial, drivers, licenses \\
+        ICE at polling places / elections & 173 & polling, election, elections, voter, voting \\
+        NYC Mayor Eric Adams & 152 & adams, eric adams, eric, mayor eric, mayor \\
+        Kilmar Abrego Garcia & 137 & abrego, abrego garcia, garcia, ms 13, ms \\
+\end{longtable}
+}
+
+The comments fall into 28 topics (\cref{tab:tg-comments-topics}); a third of them do not belong to any topic. Unlike the posts, the comment topics are about positions and enemies rather than events: insults and calls to jail, sanctuary cities and their mayors, deportation of illegals'', the Democratic Party, the left and the communists'', Antifa as terrorists, paid protesters and Soros. Where NYT readers mostly discuss the agents and the courts, Telegram commenters focus on political opponents and on calls for arrests and deportations.
+
+{\footnotesize
+
+\begin{longtable}{p{0.35\textwidth}rp{0.43\textwidth}}
+    \caption{Topics of the Telegram comments under ICE posts (BERTopic, after merging near-duplicate topics, excluding spam and news-digest topics and reassigning outliers): label, number of comments and five most representative words (c-TF-IDF). 28 topics, 32,686 comments with a topic.}
+    \label{tab:tg-comments-topics} \\
+    \toprule
+    Topic & Comments & Most representative words \\
+    \midrule
+    \endfirsthead
+    \toprule
+    Topic & Comments & Most representative words \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        Deport ``illegals'' & 3,470 & deport, illegal, illegals, country, million \\
+        Insults and calls to jail (individual women) & 3,295 & needs, like, bitch, people, jail \\
+        ``Arrest them all'', jail and prison & 2,817 & arrest, prison, jail, arrested, time \\
+        Support for agents (``send ICE here'') & 2,705 & agents, job, agent, people, officers \\
+        Sanctuary cities, mayors and governors & 2,435 & mayor, governor, city, state, cities \\
+        ``Paid protesters'' and Soros & 1,856 & protesters, paid, soros, protest, protesting \\
+        Guns and shootings (video debate) & 1,422 & gun, car, shot, weapon, video \\
+        Insurrection Act, martial law, treason & 1,319 & insurrection, insurrection act, act, treason, military \\
+        User fights and ``bot'' accusations & 1,158 & bot, mj, fuck, comment, fake \\
+        Israel and Jews & 1,142 & israel, jews, jewish, jew, zionist \\
+        Democratic Party & 1,100 & democrat, democrats, party, dems, democrat party \\
+        Crowd control: water cannons, force & 1,008 & water, bullets, shoot, use, spray \\
+        Police and law enforcement & 965 & officers, police, cops, law enforcement, enforcement \\
+        Judges and courts & 939 & judges, judge, law, judicial, need \\
+        ``Left'' and ``communists'' & 931 & left, communist, wing, right, communists \\
+        Media, ``fake news'' and propaganda & 749 & news, cnn, media, fox, msm \\
+        Jobs and hiring of illegal workers & 704 & illegals, work, hire, jobs, americans \\
+        Children, families and trafficking & 699 & children, child, kids, messed, sex \\
+        Mocking appearance and insults & 592 & looks, like, look, looks like, face \\
+        Antifa as terrorists & 514 & antifa, terrorist, terrorist organization, organization, blm \\
+        Schools and student protests & 484 & school, teachers, schools, parents, kids \\
+        Praise for Tom Homan & 470 & homan, tom, tom homan, love, patriot \\
+        Religion and the Church & 460 & church, christ, catholic, jesus, god \\
+        Minnesota and Somali fraud & 357 & minnesota, mn, minneapolis, fraud, insurrection \\
+        Biden administration & 323 & biden, biden administration, administration, president, joe \\
+        Epstein files & 293 & epstein, files, trump, john, released \\
+        Masks (protesters and agents) & 248 & masks, wearing, wear, mask, covid \\
+        Cartels, CIA and drugs & 231 & cartels, cartel, cia, drugs, mexico \\
+\end{longtable}
+}
+
+\FloatBarrier
+\subsection{Topic hijacking}
+\label{subsec:res-tg-hijacking}
+
+\Cref{fig:tg-hijacking} shows, for each post topic, the comment topics that are at least twice as frequent under its posts as under all posts. Part of the associations mirror the post: school walkouts attract comments on schools, the St.\ Paul church protest comments on religion, the case of Judge Dugan comments on judges, the shootings comments on guns and shootings. The others move the discussion to a few recurring opponents that the post does not mention. Comments on Israel and the Jews are attracted not only by the arrests of pro-Palestinian students but also by posts on Bad Bunny and the Super Bowl and on the killing of Alex Pretti; the Los Angeles and New York protests attract comments on paid protesters and Soros, Portland attracts Antifa as terrorists, posts on Democratic candidates attract the Democratic Party, and posts on judges and mayors attract insults and calls to jail. On Telegram, hijacking does not drift toward the agents or the institutions, as in the NYT, but toward political and identity enemies.
+
+\begin{figure}[H]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=1.15\textwidth]{hijacking_post_comment_topics.png}}
+    \caption{Comment topics attracted by each Telegram post topic: how many times more frequent a comment topic is under the posts of a topic than under all posts (each thread weighted equally). Only associations at least twice as frequent, with at least 30 comments, the three strongest per post topic, and post topics with at least two associations are shown.}
+    \label{fig:tg-hijacking}
+\end{figure}
+\section{Telegram: stance, tone and toxicity}
+\label{sec:res-tg-sentiment}
+
+Posts and comments are labelled with the same stance and tone scheme used for the NYT, and comments are also scored for toxicity with Detoxify.
+
+\subsection{Posts}
+\label{subsec:res-tg-sentiment-posts}
+
+\begin{figure}[H]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=1.1\textwidth]{sentiment_distribution_posts.png}}
+    \caption{Tone, stance toward ICE and toxicity (Detoxify score $\geq 0.5$) of the 33{,}234 ICE posts of the Telegram pool.}
+    \label{fig:tg-posts-sentiment}
+\end{figure}
+
+The posts of the pool are mostly favourable to ICE and written in a neutral tone, and they are almost never toxic (\cref{fig:tg-posts-sentiment}): channels report and celebrate the agency's actions in a news-like register. This reflects the composition of the pool, dominated by US right-wing channels, rather than Telegram as a whole. Critical posts are a small minority, and part of them are favourable posts quoting opponents, so even this small share is an upper bound.
+
+\subsection{Comments}
+\label{subsec:res-tg-sentiment-comments}
+
+\begin{figure}[H]
+    \centering
+    \makebox[\textwidth][c]{\includegraphics[width=1.1\textwidth]{sentiment_distribution_comments.png}}
+    \caption{Tone, stance toward ICE and toxicity (Detoxify score $\geq 0.5$) of the 76{,}180 comments under the ICE posts.}
+    \label{fig:tg-comments-sentiment}
+\end{figure}
+
+Comments follow the posts in their stance but not in their register (\cref{fig:tg-comments-sentiment}): the favourable camp is the large majority of the comments that deal with immigration, while the tone is overwhelmingly negative and a quarter of the comments are toxic. As in the NYT, a negative tone is the common register of the discussion, but on Telegram it goes with support for ICE rather than with criticism of it. Almost a third of the comments do not deal with immigration at all.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{toxicity_by_stance.png}
+    \caption{Share of toxic comments (Detoxify toxicity $\geq 0.5$) by stance toward ICE, with 95\% intervals from a bootstrap on threads. Dashed line: all comments.}
+    \label{fig:tg-toxicity-stance}
+\end{figure}
+
+Toxicity depends on the stance (\cref{fig:tg-toxicity-stance}): favourable comments are more toxic than critical ones, and neutral comments are the least toxic. The most toxic group is that of comments not dealing with immigration, which include the insults between users and the off-topic attacks seen in the topic hijacking (\cref{subsec:res-tg-hijacking}). Toxicity on Telegram is therefore concentrated in the dominant camp and in the discussions that leave the topic, not in the minority that criticises ICE.
+
+\subsection{Comment stance by post topic}
+\label{subsec:res-tg-stance-topics}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{comment_stance_by_post_topic.png}
+    \caption{Post topics with the highest share of critical, favourable and not-about comments: share among the comments under the posts of the topic, with 95\% intervals from a bootstrap on posts (dashed: share among all comments). Only topics whose interval lies entirely above the average are shown, at most eight per panel.}
+    \label{fig:tg-stance-topics}
+\end{figure}
+
+The stance of the comments depends on what the post is about (\cref{fig:tg-stance-topics}). Critical comments, rare overall, gather under posts that report the conditions of detention and the use of force by the agents --- Alligator Alcatraz, missing migrant children, new detention facilities, the shootings --- that is, where the action of ICE itself is the news. Favourable comments peak under posts that point at an opponent: Ilhan Omar, the lawmakers at Delaney Hall, Judge Dugan, the protests. Comments that leave immigration altogether concentrate under posts on national politics and popular culture (Bad Bunny and the Super Bowl, Democratic candidates, the DHS shutdown, Mamdani and Newsom), where ICE is only the occasion of the discussion.
+
+\subsection{Polarization}
+\label{subsec:res-tg-polarization}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{polarization_by_post_topic.png}
+    \caption{Stance variance of the comments under each post topic (pertinent comments only), with 95\% intervals from a bootstrap on posts. Only topics whose interval lies entirely above (red) or below (green) the variance of all comments (dashed) are shown; on the right, the share of critical and favourable comments.}
+    \label{fig:tg-polarization}
+\end{figure}
+
+The comments of the pool are much less polarized than those of the NYT: the stance variance of all pertinent comments is 0.46, against 0.62--0.93 among NYT readers (\cref{subsec:res-nyt-polarization}). Since almost all commenters are favourable, a higher variance here means more critical voices rather than two balanced camps (\cref{fig:tg-polarization}). Critical voices emerge when the post reports the use of force by the agents, such as the killings in Minneapolis and the shootings during vehicle stops; the discussion is most compact when the post points at an opponent --- a politician of the left, a judge, protesters --- and readers close ranks against it.
+
+\subsection{Toxicity}
+\label{subsec:res-tg-toxicity}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{toxicity_categories_comments.png}
+    \caption{Detoxify categories of the toxic comments (toxicity $\geq 0.5$): share of toxic comments with each category score $\geq 0.5$ (categories overlap).}
+    \label{fig:tg-toxicity-categories}
+\end{figure}
+
+Toxic comments are mostly insults and vulgar language (\cref{fig:tg-toxicity-categories}); threats and identity attacks are a small part of them. Detoxify, however, scores vulgarity more readily than hostility expressed in plain words, so identity attacks are underestimated by the 0.5 threshold and are analysed below with a lower one (0.3).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=0.7\textheight,keepaspectratio]{identity_attack_words.png}
+    \caption{Words most over-represented in comments with an identity-attack score above 0.3, compared with all other comments (log-odds with informative Dirichlet prior). Bold: groups of variants of the same word, listed below the figure. Labels: share of identity-attack comments and of other comments containing the word.}
+    \label{fig:tg-identity-words}
+\end{figure}
+
+The groups targeted by identity attacks are not only migrants (\cref{fig:tg-identity-words}): LGBTQ people, Black people, Jews and Muslims come before Mexicans, Africans, Somalis and ``illegals''. The discussion about ICE becomes a vehicle for hostility toward a wide range of minorities, consistent with the recurring identity enemies found in the topic hijacking.
+
+\section{Telegram: users and audiences}
+\label{sec:res-tg-users}
+
+\section{Telegram: diffusion network}
+\label{sec:res-tg-diffusion}
+
+% ---------------- Part III: comparison ----------------
+\section{NYT and Telegram on the same events}
+\label{sec:res-cmp-events}
+
+\section{Framing and themes compared}
+\label{sec:res-cmp-framing}
+
+\section{Summary of findings}
+\label{sec:res-summary}

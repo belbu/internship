@@ -1,0 +1,25 @@
+% Zero-shot annotation with a large language model, compiled to ../bg_llm_annotation.pdf
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,fit}
+\begin{document}
+\begin{tikzpicture}[
+    font=\small,
+    box/.style={draw, rounded corners=2pt, align=left, fill=#1, inner sep=6pt},
+    arrow/.style={-{Stealth[length=2.2mm]}, thick, color=black!70},
+    note/.style={font=\scriptsize, color=black!60}]
+
+  \node[box=white, text width=4.6cm] (g) at (0, 0.95) {\textbf{Annotation guidelines}\\[2pt]
+    \footnotesize definition of the target\\ definition of each class\\ examples of borderline cases};
+  \node[box=white, text width=4.6cm] (t) at (0, -0.95) {\textbf{Text to classify}\\[2pt]
+    \footnotesize article, post or comment};
+  \node[draw, dashed, rounded corners=3pt, color=black!50, fit=(g)(t), inner sep=5pt, label={[note]above:prompt}] (p) {};
+
+  \node[box=blue!8, align=center, minimum height=1.3cm, text width=2.6cm, anchor=west] (m) at ([xshift=1.2cm]p.east) {Instruction-tuned\\language model};
+  \node[box=orange!15, align=center, minimum height=1.3cm, text width=3.0cm, anchor=west] (l) at ([xshift=1.0cm]m.east) {\textbf{Label}\\[2pt]\footnotesize e.g.\ against, neutral,\\ \footnotesize favourable, not about};
+
+  \draw[arrow] (p.east) -- (m.west);
+  \draw[arrow] (m.east) -- (l.west);
+\end{tikzpicture}
+\end{document}

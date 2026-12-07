@@ -1,0 +1,594 @@
+\chapter{Data collection and datasets}
+\label{ch:data}
+
+\section{Introduction}
+\label{sec:data-intro}
+
+This chapter documents how the data were acquired, cleaned and structured: from the queries to the official API for the newspaper articles, to the undocumented endpoint used to recover the readers' comments, to the parsing of the metadata, the pseudonymization of personal data and the handling of structural anomalies of the sources. The result is a set of interconnected datasets on which all the analyses of the following chapters are based. The chapter also lists the external datasets used to validate the prompts of the tone analysis.
+
+\subsection{Choice of the sources}
+\label{subsec:data-sources}
+
+For a diachronic analysis of the framing of ICE, the journalistic side of the study is restricted to one of the most influential newspapers in the world, the New York Times (NYT). Its archive covers the whole life of the agency, from its foundation in 2003 to today.
+
+Access to the articles is through the official Archive API of the NYT \parencite{nyt_api}. It was preferred to the more common Article Search API because of the limits of the latter: the Search API requires pagination and returns at most 1{,}000 results per query, while the Archive API returns all the articles published in a calendar month with a single call. This had two advantages. It minimized the number of requests (285 calls for the period 2003--2026), and it gave the complete output of the newspaper, which is needed as a baseline to measure the weight of ICE relative to all the news.
+
+\subsection{Principles}
+\label{subsec:data-principles}
+
+Data collection is hard to repeat over time: APIs change, online content is edited or removed, and some sources have daily access limits. The collection was therefore built on a small set of principles, applied in the same way to the New York Times and to Telegram. The aim is that every dataset used in the analyses can be rebuilt, checked and corrected without querying the sources again.
+
+\paragraph{Raw data are saved and never overwritten.}
+Every API response is saved as it is, before any filter or transformation: one JSON file per month for the NYT archive, one file per article for the comments, one file per block of messages for each Telegram channel. The collection step filters nothing: selection and cleaning are later operations, run on the saved files and repeatable at will. This separation proved necessary in practice. During the work, parsing errors emerged, for example dates in mixed formats silently discarded and a change in the schema of the NYT keywords from January 2025. They were corrected by re-running the parsing on the raw files, without new requests to the APIs. Raw data are never overwritten by later steps.
+
+\paragraph{Collect the whole corpus first, then filter.}
+Where possible, not only the ICE subset was downloaded but also the context in which it sits. For the NYT the whole archive 2003--2026 was collected (2{,}012{,}339 articles), and the ICE subset (2{,}093 articles) is extracted from it afterwards. This makes it possible to measure the weight of the topic relative to the newspaper's whole output, not only the absolute number of articles. For Telegram the complete history of the 96 sources of the pool was downloaded (7{,}636{,}386 messages), instead of searching single keywords through the API. The ICE filter is applied locally, and the list of keywords can be changed without repeating the collection.
+
+\paragraph{The disambiguation of ``ICE'' comes first.}
+The acronym is ambiguous, and a free-text search would collect articles about ice, about the Intercontinental Exchange, or words such as \emph{Justice} and \emph{Police}. In both phases, filters were therefore built so that no article, comment or message unrelated to the agency enters the final datasets. In both cases precision was preferred to recall: it is better to lose some relevant texts than to include unrelated ones. Every filter was checked by hand on a sample before being applied to the whole corpus.
+
+\paragraph{Respect the real limits of the sources.}
+The pauses between requests follow the limits declared by the APIs, not assumed ones. The NYT Archive API allows 500 requests per day and 5 per minute, hence a fixed pause of 12 seconds. The comments endpoint declares no limit: a cautious pause of 6 seconds was used, with increasing waits in case of errors. On Telegram, when the server imposes a wait (\texttt{FloodWaitError}), the program waits exactly the time indicated and logs it, instead of retrying immediately. The pauses are not written in the code but read from the configuration, so they can be adapted without changing it.
+
+\paragraph{Collections can be interrupted and resumed.}
+Every long collection saves its progress after each completed unit: a month for the NYT archive, an article for the comments, a block of messages for Telegram. An interruption due to a crash, an exhausted quota or a wait that is too long does not force a restart from scratch, because only the missing units are downloaded when the collection resumes. In this way the NYT archive (285 months) and the history of the Telegram channels (7{,}700 blocks) were collected over several sessions, without duplicates or losses.
+
+\paragraph{Protection of personal data.}
+Articles and channels are public content. Comments, instead, carry the names and identifiers of private users. The identifiers are replaced by pseudonyms obtained with a hash function (SHA-256) and a secret salt kept outside the code. The same salt is used for the NYT and for Telegram, so the analyses can tell users apart without knowing who they are. Telegram channels are read without joining them. Credentials and data are not included in the code repository.
+
+\section{NYT articles}
+\label{sec:data-nyt}
+
+\subsection{Structure of the API and problems found}
+\label{subsec:data-nyt-api}
+
+The New York Times offers developers several APIs, after registration and with a personal key. This work uses the \emph{Archive API}, which exposes the historical archive of the newspaper by month of publication. The interface is minimal: a single endpoint parametrized by year and month,
+\begin{center}
+\texttt{https://api.nytimes.com/svc/archive/v1/\{year\}/\{month\}.json}
+\end{center}
+which returns in a single response all the documents published in the given month, without pagination, filters or search parameters.
+
+\paragraph{Structure of the response.}
+The response is a JSON object with two fields, \texttt{copyright} and \texttt{response}. The latter contains \texttt{meta.hits}, the number of documents of the month, and the list \texttt{docs}, with one element per document. Each document has a nested structure; the fields used in the project are summarized in \cref{tab:nyt-fields}.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{p{3.2cm}p{9.8cm}}
+\toprule
+Field & Content \\
+\midrule
+\texttt{\_id}, \texttt{uri} & unique identifier of the document \\
+\texttt{pub\_date} & date and time of publication (ISO 8601) \\
+\texttt{headline.main} & headline (the object also holds the print headline, the \emph{kicker} and SEO variants) \\
+\texttt{abstract}, \texttt{snippet} & short summary of the article \\
+\texttt{lead\_paragraph} & opening paragraph \\
+\texttt{keywords} & list of taxonomic keywords: type (\texttt{name}), value (\texttt{value}), position (\texttt{rank}) and, until 2024, relevance (\texttt{major}) \\
+\texttt{byline} & byline: text (\texttt{original}), structured list of the authors (\texttt{person}) and organization \\
+\texttt{section\_name}, \texttt{news\_desk} & section of the website and desk of origin \\
+\texttt{document\_type}, \texttt{type\_of\_material} & type of document (article, multimedia, audio\ldots) and genre (news, editorial, letter\ldots) \\
+\texttt{word\_count} & length of the article in words \\
+\bottomrule
+\end{tabular}
+\caption{Fields of the Archive API response used in the project.}
+\label{tab:nyt-fields}
+\end{table}
+
+The most important field is \texttt{keywords}. Keywords are assigned by the newsroom from a controlled taxonomy and distinguish subjects, persons, places, organizations and creative works. They are the basis both of the ICE filter and of the co-occurrence networks. The API does not return the full text of the articles: the available text is limited to headline, summary and opening paragraph.
+
+\paragraph{Collection procedure.}
+The API allows 500 requests per day and 5 per minute. A fixed interval of 12 seconds is therefore waited between two requests, read from the configuration and not written in the code. With 285 requests the whole collection fits in the daily limit and takes about one hour. The procedure distinguishes three kinds of error:
+\begin{itemize}
+  \item network errors, 429 responses (limit exceeded) and server errors: new attempts with increasing waits;
+  \item authentication errors (401, 403): immediate stop, because retrying does not help;
+  \item months that still fail after the new attempts: recorded as failed, without blocking the rest of the collection.
+\end{itemize}
+A checkpoint file records the completed and failed months and is updated after every month, so an interrupted collection resumes from the first missing month. Every response is saved in full in one file per month (\texttt{data/raw/nyt/archive/YYYY/YYYY-MM.json}) before any processing. The collection, run in mid-September 2026, produced 285 files, from January 2003 to September 2026 (the latter partial), for 2{,}013{,}875 documents, with no failed month.
+
+\paragraph{Problems found and solutions.}
+The Archive API returns data that are consistent in content but not in form: the schema of the documents has changed over time, some fields can be missing or null, and at least one month was returned incomplete. None of these problems is reported by the API or by its documentation. They all emerged during parsing or analysis, by comparing expected and obtained results. Thanks to the preserved raw data, each one was corrected by re-running the parsing, without new requests to the API.
+
+\begin{description}
+  \item[Schema change in January 2025.]
+  From the documents of January 2025 onwards the structure changes in several places at once:
+  \begin{itemize}
+    \item the type of the keywords moves from lower-case plural forms (\texttt{subject}, \texttt{persons}, \texttt{glocations}, \texttt{organizations}, \texttt{creative\_works}) to capitalized singular forms (\texttt{Subject}, \texttt{Person}, \texttt{Location}, \texttt{Organization}, \texttt{Title}), with some empty types;
+    \item the field \texttt{major} disappears;
+    \item the structured list of the authors (\texttt{byline.person}) is no longer filled;
+    \item the same document type appears with different capitalization (\texttt{article} and \texttt{Article}).
+  \end{itemize}
+  The value that identifies the agency, \emph{Immigration and Customs Enforcement (US)}, stays identical over the whole period. The problem does not raise errors but causes silent losses. A first version of the keyword network recognized only the pre-2025 types and dropped persons, places and organizations for the articles of 2025--2026, about 58\% of the ICE subset. The solution is a case-insensitive comparison of the types, with a correspondence table between the two forms, applied in every step that reads the keywords.
+
+  \item[Missing or null fields.]
+  In 5{,}396 documents the field \texttt{keywords} is null instead of an empty list, and some documents lack certain fields altogether. The parsing treats every field as optional: a null value becomes an empty list or an empty string. In this way a missing field neither stops the processing nor excludes the document.
+
+  \item[Dates in different formats.]
+  From 2025 the publication dates appear both with and without milliseconds. The automatic conversion to dates, without an explicit format, turned the dates of 9{,}408 articles, 31 of them about ICE, into missing values, without raising errors. The problem emerged from the temporal analysis, which showed anomalous counts. The correction was to state the ISO 8601 format explicitly, which accepts both variants. In addition, 16 raw documents (only one after removing duplicates, not about ICE) carry the placeholder date \texttt{0001-01-01}. They are excluded from the time series, which start in 2003.
+
+  \item[Duplicate documents.]
+  The same document can appear in more than one monthly file. Deduplication by identifier removed 1{,}536 duplicates, bringing the corpus to 2{,}012{,}339 articles.
+
+  \item[Bylines.]
+  The byline needs the most elaborate processing, because its format changes several times over the period:
+  \begin{itemize}
+    \item in the oldest bylines surnames are written in capitals (\emph{WEBER}) and must be normalized, without altering surnames with internal capitals (\emph{McCarthy});
+    \item institutional bylines (\emph{By The Associated Press}) do not correspond to a journalist and are excluded from the analyses of authors;
+    \item some structured entries are incomplete, for example with an empty surname, and are rebuilt from the text of the byline;
+    \item from 2025 the structured list is empty and the authors can only be read from the text (\texttt{byline.original}), present in 98\% of the ICE articles.
+  \end{itemize}
+  At first the articles from 2025 onwards were treated as unsigned, and the number of distinct authors was less than half of the real one (340 against 819). The raw byline is kept in full in the processed dataset, so these rules can be revised without repeating the parsing.
+
+  \item[Technical and repeated keywords.]
+  Among the keywords there are 28 labels that do not describe the content but serve the newspaper's editorial system, for example those starting with \texttt{audio-}, \texttt{vis-} or \texttt{your-feed-}. Some articles also carry the same keyword more than once. In the co-occurrence networks the former introduced meaningless nodes and the latter inflated the weight of some edges. The technical labels are excluded with a regular expression, and keywords are deduplicated within each article.
+
+  \item[Opening paragraph missing from 2025.]
+  From 2025 the field \texttt{lead\_paragraph} is no longer filled: among the ICE articles the opening paragraph is missing in 1{,}224 cases out of 1{,}224 from 2025, against a single case out of 869 in the previous years. The short text used in the text analyses (headline, summary and opening paragraph) thus drops from 74 to 34 words in median. The problem cannot be fixed with this source. It must be kept in mind when interpreting the analyses based on text, because the most recent period, which is also the largest, is described by a text about half as long.
+
+  \item[An incomplete month.]
+  The file of January 2026 holds only 694 documents, published between 1 and 7 January, against 3{,}500--4{,}600 in the other recent months. The number of results declared by the API matches the number received, so neither the collection procedure nor the comparison between declared and received documents could detect it. The problem emerged only from the comparison between the NYT and Telegram time series. A systematic check of the days covered by each file confirmed that it is the only incomplete month (September 2026 is partial because it was downloaded at the beginning of the month). A new request for the same month returned the same truncated content, so the problem lies in the source. The articles of 8--31 January 2026 are therefore missing from the corpus, and the temporal analyses treat those weeks as missing data, not as an absence of articles.
+\end{description}
+
+\Cref{tab:nyt-problems} summarizes the problems found, the solutions and the consequences that remain in the data.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{p{3.4cm}p{4.5cm}p{4.3cm}}
+\toprule
+Problem & Solution & Remaining consequence \\
+\midrule
+Keyword schema changed in 2025 & Standard mapping of the categories & None \\
+Null \texttt{keywords} (5{,}396 documents) & Fields treated as optional & None \\
+Dates with and without milliseconds & Explicit ISO 8601 format & None \\
+Placeholder dates \texttt{0001-01-01} & Excluded from the time series & 1 document removed (not about ICE) \\
+Duplicates & Deduplication by identifier & 1{,}536 documents removed \\
+Bylines in different formats & Normalization and reconstruction from the text & Raw bylines kept \\
+Technical and repeated keywords & Exclusion by regular expression and deduplication & None \\
+Opening paragraph missing from 2025 & No automatic solution possible & Shorter text from 2025 \\
+January 2026 truncated & Missing weeks treated as missing data & No articles for 8--31 January 2026 \\
+\bottomrule
+\end{tabular}
+\caption{Problems of the Archive API data and how they were handled.}
+\label{tab:nyt-problems}
+\end{table}
+
+\subsection{Taxonomic filter}
+\label{subsec:data-nyt-filter}
+
+The subset of ICE articles is extracted from the complete corpus without any text search. It uses the classification that the NYT newsroom assigns to every article: among the taxonomic keywords, those of type \emph{organization} name the organizations the article is about, chosen from a controlled vocabulary. The agency appears there with a unique value, \emph{Immigration and Customs Enforcement (US)}, which stays identical over the whole period. The filter relies on this label, and not on the presence of the word ``ICE'' in the text, for the disambiguation reasons discussed in \cref{subsec:data-principles}.
+
+\paragraph{The rule.}
+An article belongs to the subset if at least one of its keywords is of type organization and has the value of the agency, where type and value are compared ignoring case and leading or trailing spaces. The comparison on the type covers the two forms of the schema, before and after January 2025. The value must match exactly; containing it is not enough. This leaves out both strings that contain ``ice'' (\emph{Justice}, \emph{Police}) and other organizations with the acronym ICE, such as the \emph{Intercontinental Exchange}, which has its own keyword. The indicator \texttt{is\_ice} is computed during parsing and kept for the whole corpus. The subset (2{,}093 articles out of 2{,}012{,}339) is also saved in a separate file.
+
+\paragraph{Coverage before 2008.}
+The first article with the agency's keyword is from 9 June 2008, although ICE exists since 2003. In the previous five years 57 articles name the agency in full already in the headline, summary or opening paragraph, but none of them has the corresponding keyword. The newsroom therefore started to apply the label only in mid-2008. The subset contains no article before that date, and the coverage of the period 2003--2016 is underestimated, especially in its first years.
+
+\paragraph{Precision before recall.}
+The filter favours precision: an article enters the subset only if the newsroom classified it as being about the agency. Part of the relevant articles is accepted as lost (live updates without classification, articles before 2008) in order not to include unrelated ones. A false positive would bring into the keyword networks, the topics and the sentiment themes that have nothing to do with the agency; a false negative reduces the sample without altering its content.
+
+\subsection{Overview of the pipeline}
+\label{subsec:data-nyt-pipeline}
+
+\Cref{fig:nyt-pipeline} summarizes the path of the NYT data, from the request to the API to the subset of ICE articles, with the volumes at each step.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.45\textwidth]{nyt_pipeline_articoli.pdf}
+  \caption{Collection and processing pipeline of the NYT articles, with the volumes at each step.}
+  \label{fig:nyt-pipeline}
+\end{figure}
+
+The collection took 285 requests to the Archive API, one for each month from January 2003 to September 2026, 12 seconds apart and with a checkpoint after every month. The responses, saved unchanged in 285 files for a total of 4.7~GB, contain 2{,}013{,}875 documents. The parsing turned them into a table with one row per article and solved the format problems of the source:
+\begin{itemize}
+  \item the change of the keyword schema from 2025;
+  \item the dates in different formats;
+  \item the null fields;
+  \item the bylines;
+  \item the technical keywords;
+  \item 1{,}536 duplicate documents, removed.
+\end{itemize}
+The result is the complete corpus of the newspaper for the period considered: 2{,}012{,}339 articles, saved with the indicator \texttt{is\_ice} that marks the articles about the agency.
+
+The taxonomic filter selects the articles that the newsroom classified with the organization keyword \emph{Immigration and Customs Enforcement (US)}. 2{,}093 remain, about one in every thousand articles of the corpus, published between 9 June 2008 and 2 September 2026.
+
+\section{NYT reader comments}
+\label{sec:data-nyt-comments}
+
+\subsection{The source: comments and the website endpoint}
+\label{subsec:data-nytc-source}
+
+\paragraph{The NYT comment system.}
+The New York Times lets subscribers comment on articles, but not on all of them: the newsroom decides, article by article, whether to open the comment section and for how long. Comments are moderated before publication, so only approved comments appear on the website. Each comment can receive replies, from readers and, more rarely, from journalists. Readers can also \emph{recommend} a comment, the equivalent of a ``like''. The newsroom can mark some comments as particularly significant (\emph{NYT Picks}). These elements describe not only what readers write, but also how the newspaper and its audience select and value the contributions.
+
+\paragraph{The Community API.}
+The intended channel to access these data was the \emph{Community API} \parencite{nyt_community_api}, one of the public APIs of the NYT, documented in the developer portal and accessible with the same key used for the Archive API. At the time of the collection (September 2026) the service is no longer active. All the endpoints of version 3 (\texttt{user-content/url.json}, \texttt{user-content/recent.json}) and those of version 2 answer with a 404 error and an empty body. The answer is the same with a valid key, without a key or with a wrong key. As a control, the same wrong key sent to the Archive API produces a 401 error (authentication refused): the 404 therefore does not depend on the permissions of the key, but on the absence of the service.
+
+\paragraph{The internal endpoint of the website.}
+The article pages load their comments from an internal service of the website,
+\begin{center}
+\texttt{https://www.nytimes.com/svc/community/V3/requestHandler}
+\end{center}
+which was used as an alternative source. The service requires no key and accepts its parameters as a query string. The command \texttt{GetCommentsAll}, with the address of the article, returns the top-level comments with their replies. The number of returned elements is controlled by two parameters: \texttt{limit} for top-level comments and \texttt{replyLimit} for the replies to each comment. A second command, \texttt{GetRepliesBySequence}, returns the replies of a single comment and was used as a completeness check.
+
+The response is a JSON object with the request received (\texttt{request}) and the result (\texttt{results}). The result contains:
+\begin{itemize}
+  \item the totals declared for the article: comments, top-level comments, replies, \emph{NYT Picks}, replies from journalists, recommendations (fields \texttt{total\ldots Found});
+  \item the same totals for the elements actually returned (fields \texttt{total\ldots\-Returned});
+  \item the list of top-level comments, each with its replies nested in the field \texttt{replies}.
+\end{itemize}
+The declared totals make it possible to check, article by article, that the collection is complete. The fields of each comment used in the project are summarized in \cref{tab:nytc-fields}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{p{4.4cm}p{8.6cm}}
+\toprule
+Field & Content \\
+\midrule
+\texttt{commentID}, \texttt{parentID} & identifier of the comment and of the comment it replies to \\
+\texttt{depth}, \texttt{replies}, \texttt{replyCount} & level in the thread, nested replies and their number \\
+\texttt{commentBody} & text of the comment, in HTML \\
+\texttt{commentType} & comment, reader reply or journalist reply \\
+\texttt{createDate}, \texttt{approveDate}, \texttt{updateDate} & dates of writing, approval and editing \\
+\texttt{userID}, \texttt{userDisplayName}, \texttt{userLocation} & identifier, display name and declared location of the author \\
+\texttt{recommendations} & number of recommendations received \\
+\texttt{editorsSelection} & selection by the newsroom (\emph{NYT Picks}) \\
+\texttt{status} & moderation status \\
+\bottomrule
+\end{tabular}
+\caption{Fields of the comments returned by the website endpoint and used in the project.}
+\label{tab:nytc-fields}
+\end{table}
+
+\paragraph{Implications of the choice.}
+Using an internal service instead of a public API has three consequences, which must be stated.
+\begin{itemize}
+  \item The service is not documented and is not covered by the terms of use of the developer APIs. It can change format or become inaccessible without notice, and the collection might not be repeatable in the future. For this reason the raw data were kept in full.
+  \item The service declares no rate limit. Requests were spaced cautiously, one per article, so that the load on the website stays comparable to that of a reader opening the comments.
+  \item Comments carry the names and identifiers of real readers, which were pseudonymized before any analysis.
+\end{itemize}
+The service returns the same comments that a reader sees on the website, with the same fields that the Community API provided. The choice therefore does not change the content of the data with respect to the official source, only the guarantee that the channel stays available.
+
+\subsection{Collection procedure}
+\label{subsec:data-nytc-collection}
+
+\paragraph{Unit of collection.}
+Comments are collected only for the articles of the ICE subset (2{,}093 articles), with one request per article. The article is identified by its web address (\texttt{web\_url}), read from the article dataset. It is not known in advance which articles have open comments, so all of them are queried. An article without comments answers normally, with all totals at zero, and is recorded as completed.
+
+\paragraph{Request parameters.}
+Each request uses the command \texttt{GetCommentsAll} with comments in chronological order (\texttt{sort=oldest}), replies included (\texttt{includeReplies=true}) and two high limits: up to 1{,}000 top-level comments (\texttt{limit}) and up to 1{,}000 replies per comment (\texttt{replyLimit}). The second parameter is essential. Without it the service returns only the first three replies of each comment, and the response declares a limit of three even when the parameter is respected: the truncation would not have been visible from the fields of the response. With both limits high, an article normally arrives in a single response. This was checked on two articles with 455 and 766 comments, collected in full with one request.
+
+\paragraph{Completeness checks.}
+One request may not be enough for the most commented articles. Two checks are applied, based on the totals declared by the service:
+\begin{itemize}
+  \item if fewer top-level comments are received than declared (\texttt{totalParent\-Comments\-Found}), the next pages are requested by moving the start (\texttt{offset}) until the total is reached;
+  \item if a comment has fewer replies than its \texttt{replyCount}, the missing replies are requested with the command \texttt{GetRepliesBySequence}.
+\end{itemize}
+All the responses received for an article, including any pagination, are kept together, each with the request that produced it.
+
+\paragraph{Raw data and checkpoint.}
+For each article a JSON file is saved (\texttt{data/raw/nyt/comments/YYYY/<id>.json}, with the publication year of the article) that contains:
+\begin{itemize}
+  \item the identifier and the address of the article;
+  \item the time of the collection;
+  \item the complete list of the responses received.
+\end{itemize}
+As for the articles, the collection neither filters nor transforms anything. A checkpoint file records the completed and failed articles and is updated after every article, so an interrupted collection resumes from the first missing article, and failed articles alone can be retried separately.
+
+\paragraph{Execution.}
+The collection was run on 30 September 2026, in several sessions starting from the checkpoint. All 2{,}093 articles were queried and none failed.
+
+\subsection{Parsing and thread structure}
+\label{subsec:nytc-parsing}
+
+\paragraph{From JSON to tables.}
+The parsing reads the raw files of the articles and produces two tables. The first, \texttt{comments\_ice.parquet}, has one row for each comment or reply, obtained by flattening the nested structure of the response: each top-level comment and each of its replies become separate rows. Rows are deduplicated by comment identifier, because the same comment can appear both in the main response and in a check request. The second table, \texttt{comments\_ice\_articles.parquet}, has one row per queried article and reports:
+\begin{itemize}
+  \item the totals declared by the service: comments, top-level comments, replies, \emph{NYT Picks}, journalist replies;
+  \item the number of comments actually collected;
+  \item the number of requests needed and the time of the collection.
+\end{itemize}
+It is the table on which the completeness of the collection is measured.
+
+\paragraph{Cleaning of the fields.}
+The text of the comments arrives in HTML. Tags are removed, line breaks (\texttt{<br/>}) converted into new lines and HTML entities decoded, so the text is ready for text analysis. The number of words of each comment is also computed. Missing values are not represented as nulls but with the string \texttt{"NULL"}, which is converted into a true null. Dates are converted to UTC. Two measures are derived from them: the time between the publication of the article and the comment, and the moderation delay, i.e.\ the time between writing and approval. The resulting columns are summarized in \cref{tab:nytc-columns}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{p{2.6cm}p{10.4cm}}
+\toprule
+Group & Columns \\
+\midrule
+Identity & \texttt{comment\_id}, \texttt{article\_id}, \texttt{article\_pub\_date} \\
+Text & \texttt{body}, \texttt{word\_count} \\
+Thread & \texttt{thread\_id}, \texttt{parent\_id}, \texttt{depth}, \texttt{is\_reply} \\
+Type & \texttt{comment\_type} (comment, reader reply, journalist reply), \texttt{status} \\
+Author & \texttt{user\_id}, \texttt{user\_display\_name}, \texttt{user\_location} (pseudonymized, \cref{subsec:data-nytc-pseudo}) \\
+Appreciation & \texttt{recommendations}, \texttt{reply\_count}, \texttt{editors\_selection} \\
+Time & \texttt{created\_at}, \texttt{approved\_at}, \texttt{updated\_at}, \texttt{hours\_since\_publication}, \texttt{moderation\_delay\_minutes} \\
+\bottomrule
+\end{tabular}
+\caption{Columns of the comments table.}
+\label{tab:nytc-columns}
+\end{table}
+
+\paragraph{Corrected creation dates.}
+For 31{,}227 comments, on articles of 2009--2018, the creation date is later than the approval date, which is impossible: the creation dates were rewritten when the NYT migrated its comment system at the end of 2017. For these comments the creation date is replaced by the approval date, a flag records the replacement, and the moderation delay is left missing.
+
+\paragraph{Declared depth and real thread structure.}
+Each comment has a field \texttt{depth} that gives its level in the thread. In the collected data this field takes only the values 1 (comment on the article, 146{,}812 cases) and 2 (reply, 139{,}587 cases). The website interface, in fact, shows all replies at the same level, flattened under the initial comment, even when a reader replies to another reply. The real structure of the conversation is kept instead in another field, \texttt{parent\_id}, which points to the comment actually being answered. The parsing keeps both fields, plus two derived fields:
+\begin{itemize}
+  \item \texttt{thread\_id}, the top-level comment from which the thread starts, the same for the initial comment and all its replies;
+  \item \texttt{is\_reply}, which separates comments on the article from replies.
+\end{itemize}
+
+Following the chain of \texttt{parent\_id} rebuilds the actual depth of each message (\texttt{chain\_depth}):
+\begin{itemize}
+  \item it is 1 for the comment on the article, 2 for the reply to a comment, 3 for the reply to a reply, and so on;
+  \item replies whose parent is not among the collected comments, because it was removed, get depth 2, the only certain information.
+\end{itemize}
+\Cref{fig:nytc-thread} shows the difference between the two representations on an example thread. Rebuilt in this way, the longest chain reaches 12 levels, and 29{,}572 replies (21.2\% of the replies) answer another reply. This information would be lost using the field \texttt{depth} alone.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{comments_thread_structure.png}
+  \caption{An example thread seen through the NYT field \texttt{depth} (left), which puts all replies at level 2, and through the structure rebuilt from \texttt{parent\_id} (right), with the actual depth of each reply.}
+  \label{fig:nytc-thread}
+\end{figure}
+
+\paragraph{Types of comment.}
+The field \texttt{comment\_type} separates reader comments, their replies and the replies from journalists (574). The field \texttt{editors\_selection} marks the comments chosen by the newsroom (814 \emph{NYT Picks}). All collected comments have status \emph{approved}: the service returns only the comments visible on the website, never those rejected or waiting for moderation.
+
+\subsection{Pseudonymization and protection of users}
+\label{subsec:data-nytc-pseudo}
+
+\paragraph{Why pseudonymize.}
+Comments are visible to anyone who visits the website, but every comment carries data about real people:
+\begin{itemize}
+  \item a numerical identifier of the user;
+  \item the display name, often a real first and last name;
+  \item a declared location in free text;
+  \item in replies, the name of the author of the comment being answered.
+\end{itemize}
+The analyses of the project do not need to know \emph{who} a reader is, but to recognize when two comments come from the same reader: to measure how comments are concentrated among users, to rebuild who replies to whom and to build interaction networks. This is what pseudonymization is for: each identifier is replaced by a code that stays the same for the same user, but does not allow going back to the name without a piece of information kept separate from the data.
+
+\paragraph{The procedure.}
+The pseudonym of a user is obtained by applying the cryptographic hash function SHA-256 to the numerical identifier preceded by a \emph{salt}, a secret string:
+\[
+\texttt{user\_key} = \texttt{"u\_"} + \mathrm{SHA256}(\text{salt} \,\|\, \texttt{user\_id})_{[0:12]}
+\]
+where $\|$ denotes concatenation and $[0:12]$ the first 12 hexadecimal characters of the result. The function is deterministic, so the same user always receives the same pseudonym, but it cannot be inverted. The salt prevents rebuilding the correspondence by hashing all possible identifiers: without knowing it, a pseudonym cannot be traced back to the user. The salt is kept in the local configuration file, outside the code and version control. The procedure checks that the number of distinct pseudonyms equals the number of distinct identifiers, and stops if it does not. No collision occurred on the collected data.
+
+\paragraph{The author of the parent comment.}
+Replies also report the display name of the author of the comment they answer. The display name does not identify a user uniquely, because two readers can have the same one, and in any case it must not be kept. The pseudonym of the parent's author (\texttt{parent\_user\_key}) is therefore obtained by linking each reply to its parent comment through \texttt{parent\_id} and taking the parent's pseudonym. For the 416 replies whose parent was not collected the field stays empty.
+
+\paragraph{What is removed and what remains.}
+After the pseudonyms are computed, the identifier, the display name of the user and the display name of the parent's author are deleted. The resulting table (\texttt{comments\_ice\_pseudo.parquet}) is the only one read by the analyses: no later step sees names or identifiers.
+
+\subsection{Overview of the pipeline}
+\label{subsec:data-nytc-pipeline}
+
+\Cref{fig:nytc-pipeline} summarizes the path of the comments, from the articles of the ICE subset to the table used in the analyses.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.45\textwidth]{nyt_pipeline_commenti.pdf}
+  \caption{Collection and processing pipeline of the NYT reader comments, with the volumes at each step.}
+  \label{fig:nytc-pipeline}
+\end{figure}
+
+\paragraph{Collection.} Comments were requested from the website endpoint for all 2{,}093 articles of the ICE subset, with 2{,}171 requests. The 78 additional requests come from the completeness checks, for further pages or missing replies. Each article produced a raw file and none failed. Only 687 articles (32.8\%) have open comments: for the others the service returns zero totals.
+
+\paragraph{Parsing.} The parsing produced 286{,}399 comments, 99.9\% of the 286{,}815 declared by the service. Of these, 146{,}812 are comments on the article and 139{,}587 replies. The 416 missing rows are all replies not attached to any visible thread. During parsing the text was cleaned of HTML, the thread structure kept (\cref{subsec:nytc-parsing}) and the dates of 31{,}227 comments corrected.
+
+\paragraph{Pseudonymization.} Pseudonymization replaced the identifiers of the 76{,}387 distinct users with codes that cannot be traced back to the names, and removed the display names. The final table, \texttt{comments\_ice\_pseudo.parquet}, is the only one read by the analyses.
+
+\paragraph{Distribution over time.} Comments are distributed over time even more unevenly than articles: 68.5\% concern articles of 2025--2026. The volume of the discussion follows that of coverage but amplifies it, because in the most recent period the newspaper opens comments on more articles and each receives more of them. Analyses of comments by period therefore weigh mostly on 2025--2026, and the earlier periods rest on a few dozen commented articles.
+
+\section{Telegram}
+\label{sec:data-telegram}
+
+\subsection{Introduction}
+\label{subsec:data-tg-intro}
+
+\paragraph{Role of the corpus in the project.}
+The first phase of the project reconstructed how the institutional press covered ICE from 2003 to today, through the articles of the New York Times. Journalistic discourse is, however, mediated by a newsroom: topics, sources and tone go through editorial choices, and even the comments of NYT readers are moderated and come from a selected audience. The second phase moves the observation to an environment without this mediation, in which content about ICE is produced, relayed and commented directly by channels and users.
+
+Telegram was chosen for this phase for three reasons. The first is access to the data: public channels and groups can be read in full through the official API \parencite{telegram_api}, without joining them and without limits on historical depth. The second is the structure of diffusion: when a channel forwards a message, Telegram keeps in the field \texttt{fwd\_from} the channel of origin and the date of the original post. Forwarding is therefore an observable act, not a similarity to be reconstructed afterwards. The third is the relevance of the case: since 2021 Telegram has become one of the gathering places of the US right, after accounts and communities were removed from the main platforms \parencite{puyosa2022telegram}. Part of the discourse on immigration and enforcement that does not go through the press is found there.
+
+The data collected in this section serve all the analyses of the second phase.
+
+\paragraph{The problem: a platform without global search.}
+The NYT collection started from a complete archive: the Archive API returns every month all published articles, and the ICE corpus is obtained with a filter on the editorial taxonomy. On Telegram neither condition holds.
+
+First, there is no archive to filter. The API offers no keyword search over the whole platform: message search works within one channel at a time, and global search returns only channels by name or username. Before collecting messages, one has therefore to decide which channels to observe. This choice defines the perimeter of the study and must be justified with an explicit criterion.
+
+Second, there is no taxonomy. Messages are free text, without keywords assigned by a newsroom, and the acronym ICE has the same ambiguity problems already seen on the NYT. It also appears in different forms depending on the channel: all in capitals in the headlines relayed from news sites, inside hashtags, or abbreviated in expressions such as ``anti-ICE''.
+
+\paragraph{The approach.}
+The section addresses the two problems in successive steps, each with its own check.
+
+The selection of channels starts from a set of \emph{seed} channels chosen by hand and expands it with two signals provided by the platform: the channels that Telegram suggests as similar, and those that the seeds forward most often. The relevance of the candidates is not measured on their most recent messages, but in the two windows in which ICE was most at the centre of public attention, i.e.\ the two largest bursts of NYT comments in 2025--2026: the Los Angeles protests in June 2025 and the Minneapolis operation in February 2026. The channels above the threshold are then reviewed by hand.
+
+For the collection, the complete history of the channels was chosen, instead of a keyword search channel by channel. The ICE messages are selected afterwards, locally, with a rule applied to the text and to the title and description of the shared links. The rule combines the acronym with a context word, the full name of the agency and a few keywords derived from the NYT topic network. This choice costs download time, but makes the filter reversible: if the rule changes, the corpus is recomputed without new requests to the API. In addition, the non-ICE context of each channel is available for comparisons, such as the share of attention given to the topic or the engagement of ICE posts compared with the others. Comments are downloaded only for the ICE posts, from the discussion groups linked to the channels.
+
+\paragraph{The result in brief.}
+The pool counts 96 sources (94 channels and 2 discussion groups). Their complete history up to 3 November 2026 amounts to 7{,}636{,}386 messages, of which the local filter selects 33{,}234 about ICE (0.44\%). Under the 9{,}220 ICE posts with comments, 104{,}197 comments were collected (98.2\% of those declared), of which 76{,}180 remain after removing bots, spam, comments without text and very short comments.
+
+\paragraph{Implementation principles.}
+The pipeline follows the same principles as the NYT collection (\cref{subsec:data-principles}). API responses are saved in full, in compressed files, before any processing. Parsing, ICE filter and cleaning of the comments are derived operations that are re-run from the raw data. The download is divided into units (a block of messages per channel, a file of comments per post) with a checkpoint after each one, so an interruption or a wait imposed by the platform does not force a restart. Credentials and the pseudonymization salt are read from the local configuration and do not appear in the code.
+
+\subsection{Access to the Telegram API}
+\label{subsec:data-tg-access}
+
+\paragraph{MTProto and Telethon: user account versus bot.}
+Telegram offers two programming interfaces. The Bot API \parencite{telegram_bot_api} is an HTTP interface designed for bots: a bot receives the messages of the chats it has been added to and answers, but it cannot read the history of a channel or consult channels it is not a member of. The second interface is MTProto \parencite{telegram_mtproto}, the protocol used by the official Telegram applications, which exposes the same methods available to a user: resolving a channel name, reading its information and scrolling its messages from the first to the last. A historical collection therefore needs MTProto, with a user account.
+
+The client used is Telethon \parencite{telethon_lib}, an asynchronous Python library that implements MTProto and returns the responses as objects that can be serialized in full. Each response is saved in the raw data as it arrives, with all the fields of the API, and only the later parsing chooses which fields to use. Public channels and groups are read without joining them: the account does not appear among the members, receives no notifications and does not interact with any source. The same holds for comments. On Telegram the comments to a post are messages of the discussion group linked to the channel, and they are read with the same request used for the history, by indicating the post they answer, without entering the group.
+
+\paragraph{Authentication and session management.}
+Access requires two credentials associated with the account, a numerical identifier of the application (\texttt{api\_id}) and a key (\texttt{api\_hash}), generated from the Telegram developer portal \parencite{telegram_my_org}. Like the NYT keys, they are read from the local configuration file \texttt{.env}, excluded from version control, and do not appear in the code.
+
+At the first access Telethon asks for personal data such as the phone number and the confirmation code sent by Telegram, then saves the authorization key in a session file (an SQLite database). Later runs reuse the session without a new login. The file is equivalent to an active login to the personal account: whoever holds it can read and send messages on behalf of the user. For this reason it stays out of the repository and is never shared. If the session expires, the login is repeated from the terminal with a script separate from the notebook.
+
+The session must not be used by two processes at the same time. The SQLite database locks at the first concurrent write and, if two connections use the same key from different addresses, Telegram can invalidate it. The runs that query the API are therefore always one at a time.
+
+The session also has a second, less evident role. With every response Telethon stores in the database the identifiers of the channels and users encountered, with their \texttt{access\_hash}, the code the server requires to address a channel through its numerical identifier. This cache is used in two places. During the collection, each channel is reached with the identifier and \texttt{access\_hash} saved in the raw data of the initial check, instead of resolving its name over the network every time. In the analysis of forwards, the names of the source channels, which the raw messages do not contain, are read once from the cache and saved in a file that is not rewritten.
+
+\paragraph{Rate limits and FloodWait.}
+Unlike the NYT, which declares 500 requests per day and 5 per minute, Telegram does not publish its limits. When a client exceeds the threshold of a method, the server refuses the request with an error \texttt{FLOOD\_WAIT\_X}, where \texttt{X} is the number of seconds to wait before retrying.
+
+When a FloodWait arrives, the request function waits the indicated seconds plus one and retries, up to five times. If the wait exceeds 15 minutes, the channel is postponed to a later run instead of blocking the whole collection: thanks to the checkpoint, it then resumes from its last block. Network errors follow a separate path, with increasing waits of 30 seconds per attempt, because they do not depend on the server's limits.
+
+\paragraph{Ethics and privacy.}
+The collection concerns only public channels and groups, readable by anyone without joining and without approval from the administrators. The research account does not post, does not comment and does not join the sources, so the collection does not alter the observed environment \parencite{aoir_ethics}. Channels are treated as public actors and named, like the newspaper in the first phase: they are broadcasters addressing an open audience, often with tens of thousands of subscribers.
+
+The authors of comments and of messages in groups are instead private persons, and their identity is not needed by any analysis. Already during parsing the numerical identifier of the user is replaced by a pseudonym, obtained from a SHA-256 hash of the identifier combined with the secret salt kept in \texttt{.env}. The same salt and the same format as for the NYT comments are used (\cref{subsec:data-nytc-pseudo}). The pseudonym is stable, so it allows rebuilding who replies to whom and how many comments each user writes, but without the salt the original identifier cannot be recovered.
+
+\subsection{Building the channel pool}
+\label{subsec:data-tg-pool}
+
+\paragraph{Seed channels.}
+The selection starts from a set of channels chosen by hand: 50 links, corresponding to 48 distinct usernames. The links were normalized into usernames, removing the web previews (\texttt{t.me/s/}) and tracking parameters, and each channel went through an initial check: existence, type (channel or group), subscribers, number of messages, date of the first and last post, presence of a linked discussion group and any flags set by the platform (\emph{scam}, \emph{fake}, \emph{restricted}). All 48 seeds are public. Eight of them are written in Russian (Cyrillic in the title or description), mostly news and legal help for Russian-speaking migrants, and were excluded: they would have needed keywords and sentiment models in another language. The remaining 40 seeds are the starting point.
+
+\paragraph{Expansion.}
+The pool is widened from the seeds with two signals provided by the platform itself. The first is the similar channels that Telegram suggests for each channel (\texttt{channels.getChannelRecommendations}). The algorithm is not documented, returns about ten channels, and none for groups and for the smallest channels. The second is forwards. In the last 1{,}000 messages of each source the channels it forwards from are counted, and a channel becomes a candidate if it receives at least 3 forwards (a threshold set by hand). This signal depends only on the behaviour of the observed channels. The expansion starts from 58 sources, the seeds and the channels already found relevant in a first review, and yields 460 candidates.
+
+\paragraph{Activity criterion.}
+A first filter is applied to the candidates: at least 1{,}000 messages, last post after 1 January 2025, English language. 379 of the 460 candidates pass it: the criterion discards abandoned channels but says nothing about relevance. No threshold on subscribers was set. The progressive channels found have $10^2$--$10^3$ subscribers, against $10^5$ for the main right-wing channels, and any reasonable threshold would have excluded a whole side of the political spectrum.
+
+\paragraph{Relevance in the burst windows.}
+Measuring relevance on the latest messages of a channel would have rewarded the channels that talked about ICE in the weeks of the check. Relevance was measured instead in the two periods in which ICE was most at the centre of public attention, identified independently of Telegram: the two largest volume bursts of NYT comments in 2025--2026 (computed with burst detection, \cref{sec:bg-bursts}), i.e.\ the Los Angeles protests (9--22 June 2025) and the federal operation in Minneapolis (2--15 February 2026). All the messages of the two windows were downloaded for 459 channels: the 40 seeds, the 379 active candidates, 16 channels from an external list of US right-wing Telegram clusters and 24 channels from a second expansion carried out in November 2026 (described below). 216 of them have at least one message about ICE in the windows.
+
+A message counts as referring to ICE if it contains the full name of the agency, one of the forms \emph{abolish}, \emph{defund} or \emph{anti-ICE}, or the acronym ICE in capitals followed by a context word (\emph{agents}, \emph{raids}, \emph{detention}, \emph{custody}, \emph{protests}\ldots). The acronym alone is never enough. The context word is searched in any combination of upper and lower case, because many channels relay headlines in Title Case (``ICE Agents'').
+
+\paragraph{Manual review.}
+The English-language channels with at least five ICE messages in the two windows were reviewed by hand, together with the only two left-wing channels found below the threshold (marxistcom and leftistunity), kept so as not to leave that side of the spectrum almost empty. For each of the 111 channels in review the table reports subscribers, ICE messages, the share of messages with references to the United States, a proposed political area and three example ICE messages. The review kept 96 channels and dropped 15.
+
+\paragraph{Second expansion.}
+The pool first reached 70 sources at the end of October 2026 and was extended in November 2026, before the analyses were finalized. The additional channels come from three routes: links found by hand, the external sources from which the pool channels forwarded at least three ICE messages, and an iterative snowball (recommendations and forwards) starting from the newly added channels. The snowball was stopped after six rounds because it did not converge: from the fourth round onwards it returned mostly small reposting channels with hundreds of thousands of messages. From these routes, news outlets and channels with their own content were added, while pure reposters were left out. The added channels went through the same relevance check and review described above.
+
+\paragraph{Final pool.}
+The final pool counts 96 sources: 94 channels and 2 discussion groups. Subscribers range from 336 to 386{,}809, with a median of 17{,}750. By political area, assigned during the review, 72 are US right-wing channels, 8 news aggregators, 7 international channels, 7 left-wing or progressive channels, and 2 are political discussion groups (US Politics and Democrats). 76 of the 96 sources published their first post between 2020 and 2022 (51 in 2021 alone), in coincidence with the move of the US right to Telegram after January 2021 \parencite{puyosa2022telegram}. The pool is unbalanced towards the US right: the expansion found few left-wing channels, all small, and this imbalance must be kept in mind when reading the results.
+
+\subsection{Collection and filtering of the messages}
+\label{subsec:data-tg-messages}
+
+With the pool defined, the complete history of each source was downloaded, and only afterwards were the ICE messages selected locally, following the same logic as the NYT collection.
+
+\paragraph{History download and checkpoint.}
+Each source is read from the first available message up to a fixed closing date, 3 November 2026 (the day the collection of messages started). Messages are requested in pages of 100, the maximum allowed by the method \texttt{messages.getHistory}, starting from the oldest and giving at each request the identifier of the last message received. Messages are accumulated in blocks of 1{,}000. Each block is saved in a compressed file whose name holds the first and last identifier (for example \texttt{0000044017-0000045016.jsonl.gz}), and contains one JSON line per message with the complete response of the API.
+
+The checkpoint coincides with the files on disk. When resuming, the collection reads the highest identifier among the names of the saved blocks and starts from there, and a file \texttt{done.json} marks the completed channels. Each block is first written to a temporary file, forced to disk and then renamed with an atomic operation. An interruption in the middle of a write (process stopped, network error, FloodWait too long) therefore never leaves a partial block with a valid name: in the worst case one block is downloaded again. Channels are downloaded from the smallest to the largest, so that an interruption leaves complete as many sources as possible. FloodWaits are handled as described in \cref{subsec:data-tg-access}. The collection of the 96 sources produced 7{,}700 blocks, about 6.9~GB compressed, downloaded in several runs: the first 70 sources between 30 October and 10 November 2026, the others in late November 2026, all with the same closing date.
+
+\paragraph{Parsing and structure of the dataset.}
+The parsing reads all the raw blocks, in parallel by channel, and produces a table with one message per row. Service messages (channel creation, title change, pinned message, users joining) are discarded (12{,}976). The columns follow, where possible, those of the NYT corpus:
+\begin{itemize}
+  \item \textbf{identity and time}: unique identifier \texttt{<channel>\_<id>}, channel, numerical identifier of the channel, publication date in UTC;
+  \item \textbf{content}: text and number of words, type of attached media, URL, title and description of the preview of the shared link, album identifier (\texttt{grouped\_id}: a post with several images arrives as several messages with the same identifier, and the caption is on only one of them);
+  \item \textbf{engagement}: views, forwards, number of comments and total reactions, as declared by the API on the day of the download;
+  \item \textbf{forwarding}: if the message is forwarded, type of the origin (channel or user), identifier of the source channel and post, date of the original post. These are the fields on which the diffusion graph is built;
+  \item \textbf{author}: in the two discussion groups messages are written by users, and the user's identifier is already replaced here by the pseudonym. In channels the author is the channel itself.
+\end{itemize}
+The table contains 7{,}636{,}386 messages; deduplication by identifier found no duplicates. Unlike the NYT, no period column is added: the analyses derive it from the date when needed.
+
+\paragraph{Disambiguation rules.}
+The ICE filter is applied to the text of the message joined with the title and description of the link preview. Many channels post only a link with one line of comment, and the reference to the agency is often in the title of the linked article. The main rule is the same used to measure the relevance of the channels (\cref{subsec:data-tg-pool}). A message is about ICE if it contains the full name \emph{Immigration and Customs Enforcement}, one of the forms \emph{abolish}, \emph{defund} or \emph{anti-ICE}, or the acronym ICE in capitals, possibly in the genitive, followed by a context word: \emph{agents}, \emph{officers}, \emph{officials}, \emph{raids}, \emph{arrests}, \emph{detention}, \emph{detainees}, \emph{custody}, \emph{operations}, \emph{facility}, \emph{director}, \emph{deportations}, \emph{enforcement}, \emph{sweeps}, \emph{surge}, \emph{out}, \emph{protests}, \emph{riots}, \emph{agitators}, \emph{walkouts} and their variants. The acronym alone is never enough, and the lower-case form is not searched.
+
+\paragraph{Keywords derived from the NYT.}
+The rule on the acronym misses the messages that talk about ICE without naming it, through the names of the people and places tied to its operations. To recover them, a few keywords taken from the NYT topic network and keyword communities were added, under two conditions. Each keyword must appear in at least 15 ICE articles and, among all the NYT articles that contain it, at least 40\% must carry the ICE tag. The first condition excludes marginal names, the second those that the NYT uses mostly in other contexts.
+
+The keywords that pass both thresholds are the victims of the Minneapolis shootings (Renee Good, Alex Pretti), the Delaney Hall detention centre, Tom Homan, the private detention company GEO Group, two men killed by ICE agents in July 2026 (Lorenzo Salgado Araujo in Houston and Joan Sebastian Guerrero in Maine) and the expression \emph{immigration detention}, with the variants \emph{detention centre} and \emph{detention facility}. More generic keywords, such as \emph{deportation} or \emph{border patrol}, do not pass the 40\% threshold: the NYT also uses them for immigration in Europe, for the Border Patrol or for migration policy without reference to the agency, and they were left out.
+
+The filter selects 33{,}234 messages, 0.44\% of the total. The rule on the acronym covers 26{,}574 of them; the other 6{,}660 are found only through the NYT keywords, most of them through Tom Homan (4{,}733).
+
+\paragraph{Validation on a sample.}
+The filter was checked by hand before being used in the analyses. The sample of 25 messages is stratified by rule: 5 messages selected by the rule on the acronym and 20 by the NYT keywords. For the latter, only messages in which the keyword is the only rule satisfied were drawn, so as to measure the net contribution of each keyword. The sample is saved in an annotation file that the code never rewrites, and was labelled by the author. It was drawn when the pool had 68 channels; the filter was not changed afterwards.
+
+23 of the 25 messages are about the agency, an estimated precision of 0.92. The two errors are a message selected by the acronym rule in which ICE appears only in passing in the title of a link, and a message in which GEO Group appears in an essay on private prisons and the war on drugs. The estimate rests on few messages per stratum and gives an order of magnitude, not a precise measure. Recall was not estimated. Messages that cite the acronym without a context word, those that name the agency only in images or videos, and those written in lower case are excluded by construction, so the corpus should be read as a lower bound of the messages about ICE.
+
+\subsection{Collection of the comments}
+\label{subsec:data-tg-comments}
+
+\paragraph{Discussion groups linked to channels.}
+A Telegram channel is a one-way medium: only administrators post. Comments exist only if the channel is linked to a discussion group. In that case each new post is copied automatically into the group, and a comment is a reply to that copy, written by a member of the group \parencite{telegram_discussion_groups}. Each post carries the number of comments it received, and the method \texttt{messages.getReplies} returns the replies given the channel and the identifier of the post. The same request works without joining the group, provided the group is public. Of the 94 channels of the pool, 47 have a linked group, and in 41 of them the ICE posts received comments. The two groups of the pool, US Politics and Democrats, have no separate comments: their messages are already conversations, and replies can be rebuilt from the field \texttt{reply\_to} already present in the messages.
+
+Comments were collected only for the ICE posts, selected with the filter of \cref{subsec:data-tg-messages}.
+
+\paragraph{Download of the comments.}
+The target of the collection is every ICE post with at least one declared comment. Albums need an extra step. In a post with several images the caption, and thus the text on which the filter recognizes ICE, is on only one of the messages of the album, while comments can be attached to another element. For each album the collection therefore uses the message with the most comments, and links the comments to the ICE message of the album, which has in the dataset the same role as the article for the NYT comments (\texttt{article\_id}).
+
+The comments of a post are downloaded from the oldest, 100 per request, up to the last. Each post produces a compressed raw file with all the responses of the API, and the checkpoint again coincides with the files on disk: when resuming, only the posts without a file are downloaded. Two errors are treated as final outcomes and not as failures: the post deleted after the count (\texttt{MsgIdInvalid}) and the group no longer readable (\texttt{ChannelPrivate}). The error is saved in the file and the post is not retried.
+
+The collection covered 9{,}220 posts, which declared 106{,}129 comments, and returned 104{,}197 of them, 98.2\%. No post gave an error. The difference comes from comments deleted after the count: 297 posts have fewer comments than declared, and 266 of them none.
+
+\paragraph{Parsing, threads and pseudonymization.}
+The parsing produces a table with one comment per row, with the same column names as the NYT comments: identifier of the comment, article (the ICE post), parent, thread, depth, text, number of words, dates of creation and editing, reactions, pseudonymized author. This makes it possible to reuse on the Telegram comments the code and the prompts already validated on the NYT.
+
+The structure of the conversations is rebuilt from the reply fields. A comment without a reference to another comment answers the post directly and has depth 1. Otherwise its parent is the comment it answers, and following the chain leads to the top-level comment, which identifies the thread. Albums need a correction here too. In the discussion group an album is copied as several consecutive messages, and a reply to one of them must be treated as a comment on the post and not as a reply to another comment. When the parent is not among the collected comments because it was deleted, the comment stays a reply but the chain breaks, and a flag records it. Replies are 17.3\% of the comments, and the longest chain reaches depth 53.
+
+Authors are replaced by pseudonyms with the same procedure used for the NYT (\cref{subsec:data-nytc-pseudo}). The comments without a user author (778) are written by the channel itself or anonymously by the administrators of the group, and stay without a pseudonym. The corpus counts 22{,}660 distinct authors.
+
+\paragraph{Cleaning of the comments.}
+Comments that would only add noise were removed (\cref{tab:tg-comment-cleaning}). The rules are applied in order, and each comment is counted under the first rule it meets:
+\begin{itemize}
+  \item all the messages of the moderation bot of one channel, recognized by its ``Apply to Join Group'' message, including its rules and warnings;
+  \item spam opening with ``Hello everyone'' (requests to write in private, trading, work from home, dating);
+  \item spam recognized by recurring text patterns, mostly in the groups of two channels added in November 2026: fake channels of politicians, cash giveaways to the ``first N people'', recovery of lost crypto, advertising in Chinese; the patterns were checked by hand;
+  \item comments without text, i.e.\ only with an image, a video or a document, which do not lend themselves to text analysis. They are moved to a separate table instead of being deleted, because they remain part of the volume of response;
+  \item comments with fewer than 5 words. Below this threshold are reactions without argumentative content (``this'', ``lol'', a flag) and the rituals of one channel, \texttt{candlesinthenight}, where hundreds of different users answer every post with ``.'' or ``A''.
+\end{itemize}
+
+The length threshold is lower than the one used on the NYT (20 words), because Telegram comments are much shorter: the median is 10 words, and with a threshold of 20 only a quarter of the corpus would remain. This difference must be kept in mind when comparing NYT readers and Telegram users, who write texts of a different nature on the two platforms.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lp{8.2cm}r}
+\toprule
+Reason & Rule & Comments \\
+\midrule
+Bot & all messages of the user who writes ``Apply to Join Group'' & 993 \\
+Spam & text starting with ``Hello everyone'' & 208 \\
+Spam & recurring spam patterns (fake channels, giveaways, crypto recovery) & 1{,}112 \\
+No text & only image, document or video & 2{,}552 \\
+Too short & fewer than 5 words & 23{,}152 \\
+\midrule
+Kept & & 76{,}180 \\
+\bottomrule
+\end{tabular}
+\caption{Cleaning of the Telegram comments to the ICE posts (104{,}197 comments collected).}
+\label{tab:tg-comment-cleaning}
+\end{table}
+
+After cleaning, 76{,}180 comments remain (73.1\%), written by 18{,}220 users under 8{,}293 posts. Replies are 18.7\% of them. For 1{,}362 replies the parent was removed by the cleaning, so the analyses of the thread structure use the complete table and not the clean one.
+
+\section{External datasets}
+\label{sec:data-external}
+
+External datasets were also used in the analysis, to validate the prompts of the tone analysis described in the methods chapters. The tone prompts were validated on two datasets annotated by other researchers. Tone is a general scheme, not specific to the project, for which there are labels independent of the author, official evaluation measures and published results to compare with. For each task the dataset closest in form and register to the texts to classify was chosen.
+
+\begin{itemize}
+  \item \textbf{SemEval-2007 Task 14, \emph{Affective Text}} \parencite{strapparava2007semeval} \\
+  \url{https://web.eecs.umich.edu/~mihalcea/affectivetext/} \\
+  \emph{Use:} validation of the prompt for the \textbf{tone of the articles} of the NYT. \\
+  \emph{Why:} it contains English newspaper headlines, including headlines of the New York Times, annotated with a valence between $-100$ and $+100$ (mean of 6 annotators). It is the text closest to the NYT material of the project, i.e.\ headline, abstract and opening paragraph. The official evaluation divides the headlines into negative, neutral and positive, and the task reports the agreement between annotators, which serves as a reference.
+
+  \item \textbf{tweet\_eval, \emph{sentiment} task} (data of SemEval-2017 Task 4A) \parencite{rosenthal2017semeval, barbieri2020tweeteval} \\
+  \url{https://github.com/cardiffnlp/tweeteval} \\
+  \emph{Use:} validation of the prompt for the \textbf{tone of the comments}, i.e.\ of the NYT reader comments and of the Telegram comments and posts. \\
+  \emph{Why:} tweets are short, informal texts written by users, like the comments of the project. The classes are the same (negative, neutral, positive), and the 2017 competition provides an official measure and the result of the best system.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:data-conclusion}
+
+The collection phase produced two parallel corpora on the same topic: a journalistic one, the New York Times, and one from the Telegram platform. For each there is a level of content (articles or posts) and a level of reactions (comments). For both sources the raw data are kept separately, and every table can be regenerated from the raw data without new requests to the APIs. \Cref{fig:datasets-overview} lists the datasets produced.
+
+\begin{figure}[ht!]
+\centering
+    \includegraphics[width=\textwidth]{data_collection_outputs.pdf}
+\caption{Datasets produced by the collection phase. Each box reports the name of the dataset, the number of rows and its content; arrows show the operation that produces the next dataset. White boxes are the sources (NYT raw data, Telegram channel pool), coloured boxes the derived tables.}
+\label{fig:datasets-overview}
+\end{figure}
