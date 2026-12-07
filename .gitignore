@@ -13,7 +13,7 @@
 /telegramNotebooks/*
 !/telegramNotebooks/*.ipynb
 
-# Thesis: LaTeX sources, bibliography and figures only (no build files, PDF or old drafts)
+# Thesis: LaTeX sources, bibliography, figures and the compiled PDF (no build files or old drafts)
 !/tesi/
 /tesi/*
 !/tesi/latex/
@@ -21,6 +21,7 @@
 !/tesi/latex/*.tex
 !/tesi/latex/references.bib
 !/tesi/latex/figures/
+!/tesi/latex/main.pdf
 
 .ipynb_checkpoints/
 .env
